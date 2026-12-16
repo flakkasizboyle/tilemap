@@ -24,7 +24,7 @@ button{border:1px solid #a18153;background:linear-gradient(#644c30,#352719);colo
 details{width:100%;background:#211a14;border:1px solid #59452e;padding:10px 13px;color:#d8c5a2}
 summary{cursor:pointer;font:13px system-ui,sans-serif}
 .reference{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
-.reference figure{margin:0;min-width:0}.reference img{display:block;width:min(100%,512px);height:auto;image-rendering:pixelated;border:1px solid #6b563a;background:#100d0b}
+.reference figure{margin:0;min-width:0}.grid-preview{position:relative;width:min(100%,512px);line-height:0}.grid-preview img{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #6b563a;background:#100d0b}.grid-preview span{position:absolute;inset:1px;pointer-events:none;background-image:linear-gradient(to right,#ffe4a899 1px,transparent 1px),linear-gradient(to bottom,#ffe4a899 1px,transparent 1px)}.grid10 span{background-size:10% 10%}.grid32 span{background-size:3.125% 3.125%}
 .reference figcaption{font:12px system-ui,sans-serif;color:#bca98a;margin-top:7px;line-height:1.5}
 @media(max-width:600px){body{padding:9px}.frame{padding:5px}#stage{max-height:72vh}button{padding:9px 12px}}
 </style>
@@ -33,21 +33,21 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
 <main>
 <div class="version">V3</div>
 <h1>TAŞ ZİNDAN V3</h1>
-<p class="subtitle">16×16 piksel karo sistemi · 7 bağlantılı oda · Dört ayrı köşe karosu</p>
-<div class="frame"><div id="stage"><canvas id="dungeon" width="1008" height="688" aria-label="Taş Zindan V3 haritası"></canvas></div></div>
+<p class="subtitle">Orijinal atlasın 16×16 hücreleri · 3 oda · İki karo genişliğinde koridorlar</p>
+<div class="frame"><div id="stage"><canvas id="dungeon" width="656" height="240" aria-label="Taş Zindan V3 haritası"></canvas></div></div>
 <div class="controls"><button id="regenerate">Zindanı yeniden oluştur</button><button id="atlasToggle">Orijinal karo atlaslarını göster</button></div>
-<div class="legend"><span>Giriş Salonu</span><span>Kütüphane</span><span>Sunak Odası</span><span>Büyük Salon</span><span>Cephanelik</span><span>Mahzen</span><span>Hazine Odası</span></div>
+<div class="legend"><span>Giriş Odası</span><span>Bekçi Odası</span><span>Hazine Odası</span><span>Koridor: duvar · zemin · zemin · duvar</span></div>
 <p class="audit" id="audit">Orijinal tileset yükleniyor…</p>
 <details id="atlasDetails"><summary>Orijinal tileset karşılaştırması</summary>
 <div class="reference">
-<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset.png" alt="Orijinal 160x160 karo atlası"><figcaption><b>tileset.png · 160×160</b><br>Duvar kenarları ve dört köşe, atlasın orijinal 16×16 hücrelerinden kesilir. Köşe hücreleri: (0,0), (80,0), (0,64), (80,64).</figcaption></figure>
-<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png" alt="Orijinal dekor atlası"><figcaption><b>tileset2.png · 512×512</b><br>Oda içi dekor ve nesne atlası.</figcaption></figure>
+<figure><div class="grid-preview grid10"><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset.png" alt="Orijinal 160x160 karo atlası"><span></span></div><figcaption><b>tileset.png · 160×160 · 10×10 hücre</b><br>Izgara çizgileri her 16×16 hücreyi gösterir. Oda zemini ve duvar parçaları aynı orijinal oda setinden alınır.</figcaption></figure>
+<figure><div class="grid-preview grid32"><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png" alt="Orijinal dekor atlası"><span></span></div><figcaption><b>tileset2.png · 512×512 · 32×32 hücre</b><br>Her çizgili kare tek bir 16×16 atlas hücresidir.</figcaption></figure>
 </div></details>
 </main>
 <script>
 (()=> {
 'use strict';
-const TILE=16, W=63, H=43;
+const TILE=16, W=41, H=15;
 const canvas=document.getElementById('dungeon'),ctx=canvas.getContext('2d');
 const audit=document.getElementById('audit');
 const base=new Image(),decor=new Image();
@@ -79,13 +79,14 @@ function corridor(x1,y1,x2,y2){
 }
 function layout(){
  floor=Array.from({length:H},()=>Array(W).fill(0));
- room(2,16,11,9);room(3,3,13,10);room(25,2,13,9);room(21,14,19,15);
- room(46,4,13,10);room(23,32,15,9);room(47,29,12,10);
- corridor(12,20,21,20);
- corridor(15,8,19,8);corridor(19,8,19,21);corridor(19,21,21,21);
- corridor(31,10,31,14);
- corridor(46,9,42,9);corridor(42,9,42,21);corridor(42,21,39,21);
- corridor(30,28,30,32);corridor(37,34,47,34);
+ // Üç küçük oda; her oda aynı 16x16 atlas zemin karolarıyla döşenir.
+ room(2,3,9,7);
+ room(16,3,9,7);
+ room(30,3,9,7);
+ // İki karo genişliğindeki bağlantılar: üst ve alt duvarlar,
+ // arada yan yana iki zemin karosu.
+ corridor(10,6,16,6);
+ corridor(24,6,30,6);
 }
 function blit(src,sx,sy,x,y){ctx.drawImage(src,sx,sy,16,16,x*16,y*16,16,16)}
 function isFloor(x,y){return inside(x,y)&&floor[y][x]===1}
@@ -94,21 +95,16 @@ function drawFloor(){
 }
 function drawWalls(){
  counts={nw:0,ne:0,sw:0,se:0};
- // Yalnızca boş hücredeki zemin komşuluklarına göre duvar çizilir.
- // Köşeler iki dik zemin komşusunun kesişimidir; diyagonal tahmin kullanılmaz.
+ // Duvar ve köşe karoları, atlasın sol üstündeki özgün 5x5 oda setinden alınır.
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   if(isFloor(x,y))continue;
-  const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
+  const n=isFloor(x,y-1),so=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
   let t=null;
-  if(s&&e&&!n&&!w){t=wall.cornerNW;counts.nw++}
-  else if(s&&w&&!n&&!e){t=wall.cornerNE;counts.ne++}
-  else if(n&&e&&!s&&!w){t=wall.cornerSW;counts.sw++}
-  else if(n&&w&&!s&&!e){t=wall.cornerSE;counts.se++}
-  else if(s&&!n)t=choose(wall.north);
-  else if(n&&!s)t=choose(wall.south);
-  else if(e&&!w)t=choose(wall.west);
-  else if(w&&!e)t=choose(wall.east);
-  else if(s)t=choose(wall.north);
+  if(so&&e&&!n&&!w){t=wall.cornerNW;counts.nw++}
+  else if(so&&w&&!n&&!e){t=wall.cornerNE;counts.ne++}
+  else if(n&&e&&!so&&!w){t=wall.cornerSW;counts.sw++}
+  else if(n&&w&&!so&&!e){t=wall.cornerSE;counts.se++}
+  else if(so)t=choose(wall.north);
   else if(n)t=choose(wall.south);
   else if(e)t=choose(wall.west);
   else if(w)t=choose(wall.east);
@@ -117,12 +113,11 @@ function drawWalls(){
 }
 function drawDecor(){
  if(!decor.complete||!decor.naturalWidth)return;
- // Kaynak nesneler 16x16 hücre sınırlarında kesilir.
+ // Her obje atlasın tek bir 16x16 hücresidir; kaynakta da hedefte de bölünmez.
  const items=[
-  [64,256,7,7],[32,400,11,9],[272,256,29,5],[288,256,34,6],
-  [240,320,25,20],[288,256,35,23],[432,288,49,8],[448,288,55,9],
-  [240,320,25,36],[32,400,33,37],[448,288,50,34],[432,288,56,35],
-  [64,256,5,20],[272,256,9,21]
+  [64,256,4,5],[32,400,7,7],
+  [272,256,19,5],[288,256,22,7],
+  [432,288,33,5],[448,288,36,7]
  ];
  for(const [sx,sy,x,y] of items)if(isFloor(x,y))ctx.drawImage(decor,sx,sy,16,16,x*16,y*16,16,16);
 }
@@ -132,7 +127,7 @@ function render(){
  ctx.fillStyle='#100d0b';ctx.fillRect(0,0,canvas.width,canvas.height);
  drawFloor();drawWalls();drawDecor();
  const total=counts.nw+counts.ne+counts.sw+counts.se;
- audit.innerHTML='<strong>Köşe kontrolü:</strong> NW '+counts.nw+' · NE '+counts.ne+' · SW '+counts.sw+' · SE '+counts.se+' | Toplam '+total+' adet gerçek köşe karosu kullanıldı. <br>Kaynak: tileset.png üzerindeki dört özgün 16×16 köşe hücresi.';
+ audit.innerHTML='<strong>Atlas:</strong> Zemin ve duvarlar tileset.png içindeki aynı orijinal oda setinden. <strong>Koridorlar:</strong> iki karo genişliğinde; iki yanında duvar var. <br><strong>Köşe kontrolü:</strong> NW '+counts.nw+' · NE '+counts.ne+' · SW '+counts.sw+' · SE '+counts.se+' · Toplam '+total+'.';
 }
 document.getElementById('regenerate').addEventListener('click',render);
 document.getElementById('atlasToggle').addEventListener('click',()=>{const d=document.getElementById('atlasDetails');d.open=!d.open;});
