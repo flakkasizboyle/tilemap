@@ -98,11 +98,12 @@ button:active{transform:translateY(1px);filter:brightness(1.2)}
  }
  function draw(){
   if(!img.complete||!img.naturalWidth)return;
-  // Zemin katmanını önce rastgele zemin varyasyonlarıyla döşe.
+  // Önce bütün haritayı zeminle kapla. Duvar karolarının şeffaf
+  // piksellerinin altında siyah/boş alan kalmasının önüne geçer.
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-   if(map[y][x]===0)stamp(pick(floorTiles),x,y);
+   stamp(pick(floorTiles),x,y);
   }
-  // Duvar hücrelerini çevresindeki geçit yönüne göre çiz.
+  // Ardından yalnızca duvar hücrelerinin üzerine doğru yöndeki duvarı çiz.
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
    if(map[y][x]===1)drawWall(x,y);
   }
