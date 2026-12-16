@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V7</title>
+<title>Uzay Oyunu - V8</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -14,23 +14,31 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .version{color:#8faeff}
 .telemetry{position:absolute;top:43px;left:16px;color:#b8c9e8;font-size:clamp(9px,1.2vw,13px);line-height:1.6;text-shadow:2px 2px #050814;pointer-events:none}
 .help{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;color:#c3d4f4;background:#101a35dd;border:1px solid #344b78;padding:8px 12px;font-size:clamp(10px,1.35vw,14px);pointer-events:none}
+#nextLevel{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:15px 24px;border:2px solid #ffe08a;border-radius:8px;background:#243c54;color:#fff4c4;font:700 16px ui-monospace,Consolas,monospace;cursor:pointer;box-shadow:0 0 28px #000b;z-index:5}
+#nextLevel:hover{background:#355b70}
 @media(max-width:560px){.help{white-space:normal;text-align:center;width:94%;bottom:7px}.hud{font-size:11px}.telemetry{top:38px}}
 </style>
 </head>
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V7</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V8</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
-<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · 3 KAT YER ÇEKİMİ · KATI ZEMİN TEMASI · SINIRSIZ DÜNYA</div>
+<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · İNİŞ PLATFORMUNA YUMUŞAKÇA KON</div>
+<button id="nextLevel" type="button">SONRAKİ SEVİYE →</button>
 </div>
 <script>
 (() => {
   const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
   const W=canvas.width,H=canvas.height,keys=Object.create(null);
-  const groundY=300,gravity=72;
-  let cameraX=0,cameraY=0;
+  const groundY=300,gravity=72,halfW=42,halfH=25,padHalfWidth=115,padHeight=32;
+  let cameraX=0,cameraY=0,level=1,landed=false;
+  let padX=560;
   const rocket={x:0,y:groundY-100,vx:0,vy:0,angle:0,angularVelocity:0};
+  const nextLevelButton=document.getElementById("nextLevel");
+  const levelTitle=document.getElementById("levelTitle");
+  function setLevel(n){level=n;padX=n%2===1?560+n*180:-560-n*180;rocket.x=0;rocket.y=groundY-100;rocket.vx=0;rocket.vy=0;rocket.angle=0;rocket.angularVelocity=0;landed=false;nextLevelButton.style.display="none";levelTitle.textContent="UZAY GÖREVİ · SEVİYE "+level;cameraX=rocket.x-W/2;cameraY=rocket.y-H/2;}
+  nextLevelButton.addEventListener("click",()=>setLevel(level+1));
   const stars=Array.from({length:180},(_,i)=>({x:((i*137.51)%2400)-1200,y:((i*79.73)%1600)-800,s:i%9===0?3:2,a:.35+(i%5)*.13}));
   const telemetry=document.getElementById('telemetry');
   let last=0;
@@ -48,18 +56,19 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   }
   function drawRocket(){
     ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rocket.angle);
-    ctx.fillStyle='#dce6f5';ctx.fillRect(-11,-34,22,65);
-    ctx.fillStyle='#f4f7ff';ctx.fillRect(-8,-43,16,12);
-    ctx.fillStyle='#e65b55';ctx.fillRect(-11,-13,22,6);
-    ctx.fillRect(-18,13,7,17);ctx.fillRect(11,13,7,17);
-    ctx.fillStyle='#79d7ed';ctx.fillRect(-6,-28,12,12);
-    ctx.fillStyle='#54749f';ctx.fillRect(-3,-25,3,4);
-    ctx.fillStyle='#aab8ce';ctx.fillRect(-6,30,12,7);
-    ctx.fillStyle='#e65b55';ctx.fillRect(-20,17,9,19);ctx.fillRect(11,17,9,19);
-    ctx.fillStyle='#f1f4fa';ctx.fillRect(-18,20,5,12);ctx.fillRect(13,20,5,12);
-    engineFlame(0,37,keys.ArrowUp,false);
-    engineFlame(-15,36,keys.ArrowLeft,true);
-    engineFlame(15,36,keys.ArrowRight,true);
+    // Daha geniş, yatay iniş gövdeli uzay aracı.
+    ctx.fillStyle='#dce6f5';ctx.fillRect(-34,-19,68,40);
+    ctx.fillStyle='#f4f7ff';ctx.fillRect(-23,-29,46,12);
+    ctx.fillStyle='#e65b55';ctx.fillRect(-34,-7,68,6);
+    ctx.fillStyle='#79d7ed';ctx.fillRect(-12,-23,24,13);
+    ctx.fillStyle='#54749f';ctx.fillRect(-7,-20,7,5);
+    // Geniş iniş ayakları; iki uç da zemine temas edebilir.
+    ctx.fillStyle='#e65b55';ctx.fillRect(-39,8,9,17);ctx.fillRect(30,8,9,17);
+    ctx.fillStyle='#f1f4fa';ctx.fillRect(-42,21,16,4);ctx.fillRect(26,21,16,4);
+    ctx.fillStyle='#aab8ce';ctx.fillRect(-8,19,16,7);
+    engineFlame(0,26,keys.ArrowUp,false);
+    engineFlame(-34,23,keys.ArrowLeft,true);
+    engineFlame(34,23,keys.ArrowRight,true);
     ctx.restore();
   }
   function update(dt){
@@ -85,36 +94,38 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     rocket.y+=rocket.vy*dt;
     rocket.angle+=rocket.angularVelocity*dt;
 
-    // Gemi, dört köşesi ve kenarları olan dönebilen katı bir kutu gibi zemine çarpar.
-    // Temas noktalarındaki normal ve sürtünme darbeleri hem kaymayı hem dönmeyi etkiler.
-    const halfW=20,halfH=43,invMass=1,invInertia=1/720;
+    // İniş tamamlandıysa gemi zemine oturur; motor kullanımıyla tekrar havalanabilir.
+    if(landed&&(keys.ArrowUp||keys.ArrowLeft||keys.ArrowRight)){
+      landed=false;nextLevelButton.style.display="none";
+    }
+    // Geniş gövdenin dört köşesiyle zemin ve yükseltilmiş iniş platformu çarpışması.
+    const invMass=1,invInertia=1/1100;
     const c2=Math.cos(rocket.angle),s2=Math.sin(rocket.angle);
     const corners=[[-halfW,-halfH],[halfW,-halfH],[-halfW,halfH],[halfW,halfH]];
-    let touchingGround=false;
-    for(let iteration=0;iteration<4;iteration++){
+    let touchingGround=false,onPad=false;
+    for(let iteration=0;iteration<5;iteration++){
       for(const [lx,ly] of corners){
         const rx=lx*c2-ly*s2;
         const ry=lx*s2+ly*c2;
-        const penetration=rocket.y+ry-groundY;
+        const worldX=rocket.x+rx;
+        const padContact=Math.abs(worldX-padX)<=padHalfWidth;
+        const surfaceY=padContact?groundY-padHeight:groundY;
+        const penetration=rocket.y+ry-surfaceY;
         if(penetration>0){
           touchingGround=true;
-          // Konum düzeltmesi: kutunun zeminin içine gömülmesini önle.
+          if(padContact)onPad=true;
           rocket.y-=penetration*0.8;
           const pointVx=rocket.vx-rocket.angularVelocity*ry;
           const pointVy=rocket.vy+rocket.angularVelocity*rx;
-          const normalVelocity=-pointVy;
-          if(normalVelocity<0){
-            const normalArm=rx;
-            const normalDenom=invMass+normalArm*normalArm*invInertia;
-            const normalImpulse=-(1+0.04)*normalVelocity/normalDenom;
+          if(pointVy>0){
+            const normalDenom=invMass+rx*rx*invInertia;
+            const normalImpulse=-(1+0.025)*pointVy/normalDenom;
             rocket.vy-=normalImpulse*invMass;
             rocket.angularVelocity-=rx*normalImpulse*invInertia;
-
-            // Zeminin sürtünmesi yatay kaymayı azaltır; temas eden köşe/kenar dönmeyi de sınırlar.
             const updatedPointVx=rocket.vx-rocket.angularVelocity*ry;
             const tangentDenom=invMass+ry*ry*invInertia;
             let tangentImpulse=-updatedPointVx/tangentDenom;
-            const friction=0.9;
+            const friction=1.15;
             tangentImpulse=Math.max(-friction*normalImpulse,Math.min(friction*normalImpulse,tangentImpulse));
             rocket.vx+=tangentImpulse*invMass;
             rocket.angularVelocity-=ry*tangentImpulse*invInertia;
@@ -122,16 +133,25 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
         }
       }
     }
-    // Yalnızca temas anında çok küçük titreşimleri bastır; havadaki hareketi etkileme.
+    // Yalnızca platform üzerinde, iki alt köşe de platformdayken ve hız düşükken başarılı iniş.
+    const leftFootX=rocket.x-halfW*c2-halfH*s2;
+    const rightFootX=rocket.x+halfW*c2-halfH*s2;
+    const bothFeetOnPad=Math.abs(leftFootX-padX)<padHalfWidth-5&&Math.abs(rightFootX-padX)<padHalfWidth-5;
+    const nearlyLevel=Math.abs(Math.atan2(Math.sin(rocket.angle),Math.cos(rocket.angle)))<0.12;
+    if(!landed&&onPad&&bothFeetOnPad&&nearlyLevel&&Math.hypot(rocket.vx,rocket.vy)<34&&Math.abs(rocket.angularVelocity)<0.16){
+      landed=true;
+      rocket.y=groundY-padHeight-halfH;
+      rocket.vx=0;rocket.vy=0;rocket.angularVelocity=0;rocket.angle=0;
+      nextLevelButton.style.display="block";
+    }
     if(touchingGround&&Math.abs(rocket.vy)<0.8)rocket.vy=0;
     if(touchingGround&&Math.abs(rocket.angularVelocity)<0.012)rocket.angularVelocity=0;
-
     // Kamera her yönde gemiyi takip eder; dünya sınırı veya görünür bir kutu yoktur.
     cameraX=rocket.x-W/2;
     cameraY=rocket.y-H/2;
     const degrees=Math.round(rocket.angle*180/Math.PI);
     const speed=Math.hypot(rocket.vx,rocket.vy);
-    const support=43*Math.abs(Math.cos(rocket.angle))+20*Math.abs(Math.sin(rocket.angle));
+    const support=halfH*Math.abs(Math.cos(rocket.angle))+halfW*Math.abs(Math.sin(rocket.angle));
     const altitude=Math.max(0,groundY-(rocket.y+support));
     telemetry.innerHTML='YÜKSEKLİK: '+Math.round(altitude)+'<br>DÜNYA X: '+Math.round(rocket.x)+'<br>AÇI: '+degrees+'°<br>HIZ: '+speed.toFixed(1)+'<br>YER ÇEKİMİ: '+gravity.toFixed(0)+' px/s²';
     telemetry.style.color='#b8c9e8';
@@ -177,6 +197,16 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
         ctx.fillStyle='#405b50';ctx.fillRect(sx+48,groundScreenY+42,22,4);
         ctx.fillStyle='#6e8066';ctx.fillRect(sx+15,groundScreenY+9,3,3);
       }
+    }
+    // İniş platformu her seviyede farklı dünya koordinatına yerleştirilir.
+    const padScreenX=padX-cameraX;
+    const padScreenY=groundY-padHeight-cameraY;
+    if(padScreenX+padHalfWidth>-40&&padScreenX-padHalfWidth<W+40){
+      ctx.fillStyle='#52677f';ctx.fillRect(padScreenX-padHalfWidth,padScreenY,padHalfWidth*2,padHeight+5);
+      ctx.fillStyle='#f4d36f';ctx.fillRect(padScreenX-padHalfWidth,padScreenY-5,padHalfWidth*2,5);
+      ctx.fillStyle='#e9f2ff';ctx.fillRect(padScreenX-5,padScreenY-13,10,5);
+      ctx.fillStyle='#d7b85f';ctx.fillRect(padScreenX-35,padScreenY+10,70,3);
+      ctx.fillStyle='#c9d7e8';ctx.font='12px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('İNİŞ ALANI',padScreenX,padScreenY-19);
     }
     drawRocket();
   }
