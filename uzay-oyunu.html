@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V3</title>
+<title>Uzay Oyunu - V4</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -20,14 +20,14 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V3</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V4</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
-<div class="help">↑ ANA MOTOR (ROKETİN YÖNÜNE GÖRE İLERLER) · ← SOLA İTİŞ · SAĞ → SAĞA İTİŞ</div>
+<div class="help">↑ ANA MOTOR · ← SOLA İTİŞ / DÖNÜŞ · SAĞ → SAĞA İTİŞ / DÖNÜŞ · KAMERA GEMİYİ TAKİP EDER</div>
 </div>
 <script>
 (() => {
   const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
-  const W=canvas.width,H=canvas.height,groundY=455,keys=Object.create(null);
+  const W=canvas.width,H=canvas.height,groundY=455,keys=Object.create(null);\n  let cameraX=0;
   const rocket={x:W/2,y:groundY-48,vx:0,vy:0,angle:0,angularVelocity:0};
   const stars=Array.from({length:110},(_,i)=>({x:(i*137.51)%W,y:(i*79.73)%390,s:i%8===0?3:2,a:.35+(i%5)*.13}));
   const telemetry=document.getElementById('telemetry');
@@ -105,20 +105,32 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     rocket.y=Math.max(55,rocket.y);
     const degrees=Math.round(rocket.angle*180/Math.PI);
     const stable=Math.abs(degrees)<7&&Math.abs(rocket.angularVelocity)<.22;
-    telemetry.innerHTML='YÜKSEKLİK: '+Math.max(0,Math.round(groundY-(rocket.y+39)))+'<br>AÇI: '+degrees+'°<br>YATAY HIZ: '+Math.round(rocket.vx)+'<br>DENGE: '+(stable?'STABİL':'DÜZELT');
+    telemetry.innerHTML='YÜKSEKLİK: '+Math.max(0,Math.round(groundY-(rocket.y+39)))+'<br>DÜNYA X: '+Math.round(rocket.x)+'<br>AÇI: '+degrees+'°<br>YATAY HIZ: '+Math.round(rocket.vx)+'<br>DENGE: '+(stable?'STABİL':'DÜZELT');
     telemetry.style.color=stable?'#9fe5ad':'#ffd18b';
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
     const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#080d22');sky.addColorStop(1,'#18264a');
     ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    for(const st of stars){ctx.globalAlpha=st.a;ctx.fillStyle='#d9e8ff';ctx.fillRect(st.x,st.y,st.s,st.s);}
+    // Yıldızlar hafif paralaksla akar; tekrar ederek sonsuz uzay hissi verir.
+    for(const st of stars){
+      const sx=((st.x-cameraX*.18)%W+W)%W;
+      ctx.globalAlpha=st.a;ctx.fillStyle='#d9e8ff';ctx.fillRect(sx,st.y,st.s,st.s);
+    }
     ctx.globalAlpha=1;
+    // Zemin ekranın kenarlarında bitmez; kamera ilerledikçe referans çizgileri akar.
     ctx.fillStyle='#26365a';ctx.fillRect(0,groundY-5,W,5);
-    ctx.fillStyle='#596b7a';ctx.fillRect(0,groundY,W,H-groundY);
-    ctx.fillStyle='#8a9aa0';ctx.fillRect(0,groundY,W,5);
-    ctx.fillStyle='#394a5a';for(let x=0;x<W;x+=64)ctx.fillRect(x,groundY+22,34,4);
-    ctx.fillStyle='#d5a84d';ctx.fillRect(rocket.x-40,groundY-7,80,4);
+    ctx.fillStyle='#18263d';ctx.fillRect(0,groundY,W,H-groundY);
+    ctx.fillStyle='#8a9aa0';ctx.fillRect(0,groundY,W,3);
+    const firstMark=Math.floor(cameraX/80)*80;
+    for(let wx=firstMark;wx<cameraX+W+80;wx+=80){
+      const sx=wx-cameraX;
+      ctx.fillStyle='#394a5a';ctx.fillRect(sx,groundY+22,34,4);
+      ctx.fillStyle='#536783';ctx.fillRect(sx,groundY+3,1,H-groundY-3);
+      ctx.fillStyle='#8ca4c9';ctx.fillRect(sx,groundY-9,2,4);
+    }
+    // Geminin altındaki küçük işaret yalnızca konum referansıdır.
+    ctx.fillStyle='#d5a84d';ctx.fillRect(W/2-40,groundY-7,80,4);
     drawRocket();
   }
   function frame(t){const dt=Math.min((t-last)/1000||0,.025);last=t;update(dt);draw();requestAnimationFrame(frame);}
