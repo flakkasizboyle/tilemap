@@ -131,10 +131,10 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   if(n&&e&&!s&&!w)return wall.sw;
   if(n&&w&&!s&&!e)return wall.se;
   // Üç komşulu birleşimlerde eksik yönün karşı duvar kenarı kullanılır.
-  if(!s&&n&&e&&w)return pick(wall.north);
-  if(!n&&s&&e&&w)return pick(wall.south);
-  if(!e&&n&&s&&w)return pick(wall.west);
-  if(!w&&n&&s&&e)return pick(wall.east);
+  if(!n&&s&&e&&w)return pick(wall.north);
+  if(!s&&n&&e&&w)return pick(wall.south);
+  if(!e&&n&&s&&w)return pick(wall.east);
+  if(!w&&n&&s&&e)return pick(wall.west);
   // Düz kenarlar: zeminin bulunduğu tarafın karşısındaki yüz.
   if(s&&!n&&!w&&!e)return pick(wall.north);
   if(n&&!s&&!w&&!e)return pick(wall.south);
