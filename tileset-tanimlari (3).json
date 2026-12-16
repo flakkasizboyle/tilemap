@@ -1,0 +1,86 @@
+{
+  "format": "tilemap-tileset-definitions",
+  "version": 1,
+  "sourceImage": "Dungeon_Tileset.png",
+  "imageWidth": 160,
+  "imageHeight": 160,
+  "grid": {
+    "cellSize": 16,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "tiles": [
+    {
+      "name": "zemin1",
+      "x": 96,
+      "y": 0,
+      "size": 16
+    },
+    {
+      "name": "zemin2",
+      "x": 112,
+      "y": 0,
+      "size": 16
+    },
+    {
+      "name": "zemin3",
+      "x": 128,
+      "y": 0,
+      "size": 16
+    },
+    {
+      "name": "zemin4",
+      "x": 144,
+      "y": 0,
+      "size": 16
+    },
+    {
+      "name": "zemin5",
+      "x": 96,
+      "y": 16,
+      "size": 16
+    },
+    {
+      "name": "zemin6",
+      "x": 112,
+      "y": 16,
+      "size": 16
+    },
+    {
+      "name": "zemin7",
+      "x": 128,
+      "y": 16,
+      "size": 16
+    },
+    {
+      "name": "zemin8",
+      "x": 144,
+      "y": 16,
+      "size": 16
+    },
+    {
+      "name": "zemin9",
+      "x": 96,
+      "y": 32,
+      "size": 16
+    },
+    {
+      "name": "zemin10",
+      "x": 112,
+      "y": 32,
+      "size": 16
+    },
+    {
+      "name": "zemin11",
+      "x": 128,
+      "y": 32,
+      "size": 16
+    },
+    {
+      "name": "zemin12",
+      "x": 144,
+      "y": 32,
+      "size": 16
+    }
+  ]
+}
