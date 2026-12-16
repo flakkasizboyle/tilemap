@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V5</title>
+<title>Uzay Oyunu - V6</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -20,16 +20,17 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V5</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V6</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
-<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · SADECE ROKET İTKİSİ · SINIRSIZ UZAY</div>
+<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · DÜŞÜK YER ÇEKİMİ · SINIRSIZ DÜNYA</div>
 </div>
 <script>
 (() => {
   const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
   const W=canvas.width,H=canvas.height,keys=Object.create(null);
+  const groundY=300,gravity=24;
   let cameraX=0,cameraY=0;
-  const rocket={x:0,y:0,vx:0,vy:0,angle:0,angularVelocity:0};
+  const rocket={x:0,y:groundY-100,vx:0,vy:0,angle:0,angularVelocity:0};
   const stars=Array.from({length:180},(_,i)=>({x:((i*137.51)%2400)-1200,y:((i*79.73)%1600)-800,s:i%9===0?3:2,a:.35+(i%5)*.13}));
   const telemetry=document.getElementById('telemetry');
   let last=0;
@@ -62,10 +63,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     ctx.restore();
   }
   function update(dt){
-    // Uzayda pasif hareket yok: yerçekimi, sürtünme, hız sınırı ve çarpışma bulunmaz.
-    // Her motor yalnızca kendi egzozunun ters yönünde kuvvet uygular.
+    // Düşük yerçekimi zeminden yukarı doğru etki eder; motorlar buna karşı itiş sağlar.
+    // Sürtünme ve yapay hız sınırı yoktur. Her motor egzozunun ters yönünde kuvvet uygular.
     const mass=1,inertia=720;
-    let forceX=0,forceY=0,torque=0;
+    let forceX=0,forceY=gravity*mass,torque=0;
     const c=Math.cos(rocket.angle),s=Math.sin(rocket.angle);
     function applyEngine(localX,localY,localForceX,localForceY){
       const fx=localForceX*c-localForceY*s;
@@ -84,12 +85,20 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     rocket.y+=rocket.vy*dt;
     rocket.angle+=rocket.angularVelocity*dt;
 
+    // Sonsuz genişlikteki zeminle fiziksel temas. Dönmüş geminin dikey yarı yüksekliği hesaplanır.
+    const support=43*Math.abs(Math.cos(rocket.angle))+20*Math.abs(Math.sin(rocket.angle));
+    if(rocket.y+support>=groundY){
+      rocket.y=groundY-support;
+      if(rocket.vy>0)rocket.vy=0;
+    }
+
     // Kamera her yönde gemiyi takip eder; dünya sınırı veya görünür bir kutu yoktur.
     cameraX=rocket.x-W/2;
     cameraY=rocket.y-H/2;
     const degrees=Math.round(rocket.angle*180/Math.PI);
     const speed=Math.hypot(rocket.vx,rocket.vy);
-    telemetry.innerHTML='DÜNYA X: '+Math.round(rocket.x)+'<br>DÜNYA Y: '+Math.round(rocket.y)+'<br>AÇI: '+degrees+'°<br>HIZ: '+speed.toFixed(1)+'<br>DÖNÜŞ HIZI: '+rocket.angularVelocity.toFixed(2);
+    const altitude=Math.max(0,groundY-(rocket.y+support));
+    telemetry.innerHTML='YÜKSEKLİK: '+Math.round(altitude)+'<br>DÜNYA X: '+Math.round(rocket.x)+'<br>AÇI: '+degrees+'°<br>HIZ: '+speed.toFixed(1)+'<br>YER ÇEKİMİ: '+gravity.toFixed(0)+' px/s²';
     telemetry.style.color='#b8c9e8';
   }
   function draw(){
@@ -107,7 +116,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     }
     ctx.globalAlpha=1;
 
-    // Sonsuz referans ızgarası; fiziksel zemin veya harita kenarı değildir.
+    // Sonsuz referans ızgarası ve yatay yönde hiç bitmeyen fiziksel zemin.
     const grid=160;
     const firstX=Math.floor(cameraX/grid)*grid;
     const firstY=Math.floor(cameraY/grid)*grid;
@@ -119,6 +128,21 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
       const sy=wy-cameraY;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();
     }
     ctx.globalAlpha=1;
+
+    // Zemin, dünya koordinatında sabit bir yüksekliktedir ve sağa-sola sonsuza uzanır.
+    const groundScreenY=groundY-cameraY;
+    if(groundScreenY<H&&groundScreenY+220>0){
+      ctx.fillStyle='#263b45';ctx.fillRect(0,groundScreenY,W,H-groundScreenY);
+      ctx.fillStyle='#8aa58a';ctx.fillRect(0,groundScreenY,W,5);
+      ctx.fillStyle='#526b59';ctx.fillRect(0,groundScreenY+5,W,4);
+      const tile=80,firstTile=Math.floor(cameraX/tile)*tile;
+      for(let wx=firstTile;wx<cameraX+W+tile;wx+=tile){
+        const sx=wx-cameraX;
+        ctx.fillStyle='#354d48';ctx.fillRect(sx,groundScreenY+18,42,5);
+        ctx.fillStyle='#405b50';ctx.fillRect(sx+48,groundScreenY+42,22,4);
+        ctx.fillStyle='#6e8066';ctx.fillRect(sx+15,groundScreenY+9,3,3);
+      }
+    }
     drawRocket();
   }
   function frame(t){const dt=Math.min((t-last)/1000||0,.025);last=t;update(dt);draw();requestAnimationFrame(frame);}
