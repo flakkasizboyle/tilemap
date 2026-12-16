@@ -34,9 +34,9 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
 <body>
 <main>
 <h1>TAŞ ZİNDAN</h1>
-<p class="subtitle">Birbirine bağlı yedi oda · 16×16 piksel karo sistemi · Ana ve dekor atlasları ayrı işlendi</p>
+<p class="subtitle">Birbirine bağlı 7 özel oda · bütün parçalar 16×16 piksel karo hücrelerinden seçildi</p>
 <div class="frame"><div id="stage"><canvas id="dungeon" width="1008" height="688" aria-label="Yedi odalı taş zindan haritası"></canvas></div></div>
-<div class="controls"><button id="refresh">Zindanı yeniden düzenle</button><button id="showSources">Kaynak tilesetleri göster</button></div>
+<div class="controls"><button id="refresh">Yeni zindan düzeni</button><button id="showSources">Karo atlaslarını incele</button></div>
 <div class="legend">
 <span>Giriş Salonu</span><span>Kütüphane</span><span>Sunak Odası</span><span>Büyük Salon</span><span>Cephanelik</span><span>Mahzen</span><span>Hazine Odası</span>
 </div>
@@ -125,21 +125,27 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   ctx.drawImage(atlas,tile.x,tile.y,T,T,x*T,y*T,T,T);
  }
  function wallTile(n,s,w,e,nw,ne,sw,se){
-  // Köşe hücreleri çapraz komşulukla bulunur; köşe sprite'ları düz kenar havuzuna karışmaz.
-  if(!n&&!s&&!w&&!e&&se)return wall.nw;
-  if(!n&&!s&&!w&&!e&&sw)return wall.ne;
-  if(!n&&!s&&!w&&!e&&ne)return wall.sw;
-  if(!n&&!s&&!w&&!e&&nw)return wall.se;
-  // Düz kenarlar, zeminin bulunduğu tarafın karşısındaki duvar yüzünü kullanır.
+  // Dört iç/dış köşe, iki dik komşu zemin hücresinin gerçek geometrisine göre seçilir.
+  // Böylece köşe sprite'ları düz duvar kenarlarıyla karıştırılmaz.
+  if(s&&e&&!n&&!w)return wall.nw;
+  if(s&&w&&!n&&!e)return wall.ne;
+  if(n&&e&&!s&&!w)return wall.sw;
+  if(n&&w&&!s&&!e)return wall.se;
+  // Düz kenarlar: duvarın hangi tarafında zemin bulunduğuna göre yön seçilir.
+  // Birleşimlerde önce en belirgin dikey yüz, ardından yatay yüz kullanılır.
   if(s&&!n)return pick(wall.north);
   if(n&&!s)return pick(wall.south);
   if(e&&!w)return pick(wall.west);
   if(w&&!e)return pick(wall.east);
-  // Koridor birleşimleri: öncelik dikey yüzlerde, ardından yatay yüzlerde.
   if(s)return pick(wall.north);
   if(n)return pick(wall.south);
   if(e)return pick(wall.west);
   if(w)return pick(wall.east);
+  // Tek hücrelik çapraz temaslarda uygun köşe parçasını kullan.
+  if(se)return wall.nw;
+  if(sw)return wall.ne;
+  if(ne)return wall.sw;
+  if(nw)return wall.se;
   return null;
  }
  function validateLayout(){
