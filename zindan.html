@@ -61,7 +61,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   west:[{x:0,y:0},{x:0,y:16}],
   east:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
   south:[{x:16,y:64},{x:32,y:64},{x:64,y:64}],
-  nw:{x:0,y:0},ne:{x:80,y:0},sw:{x:0,y:64},se:{x:80,y:64}
+  nw:{x:16,y:16},ne:{x:64,y:16},sw:{x:0,y:64},se:{x:80,y:64}
  };
  let floor,seed=1;
  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -127,7 +127,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
    const count=Number(n)+Number(s)+Number(w)+Number(e);
    if(!count)continue;
    let tile;
-   // İki dik komşu zemin, gerçek oda köşesini belirtir.
+   // İki dik komşu zemin, gerçek oda köşesini belirtir. Üst köşelerde atlasın zemin-köşe geçişleri kullanılır.
    if(s&&e&&!n&&!w)tile=wall.nw;
    else if(s&&w&&!n&&!e)tile=wall.ne;
    else if(n&&e&&!s&&!w)tile=wall.sw;
