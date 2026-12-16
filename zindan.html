@@ -163,7 +163,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   buildLayout();
   draw();
  }
- atlas.onload=regenerate;
+ atlas.onload=regenerate;\n atlas2.onload=draw;
  atlas.onerror=()=>document.querySelector('.subtitle').textContent='Tileset görseli yüklenemedi.';
  document.getElementById('refresh').addEventListener('click',regenerate);
 })();
