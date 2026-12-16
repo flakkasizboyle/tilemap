@@ -126,10 +126,10 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
  }
  function wallTile(n,s,w,e,nw,ne,sw,se){
   // Köşe hücreleri çapraz komşulukla bulunur; köşe sprite'ları düz kenar havuzuna karışmaz.
-  if(!n&&!w&&se)return wall.nw;
-  if(!n&&!e&&sw)return wall.ne;
-  if(!s&&!w&&ne)return wall.sw;
-  if(!s&&!e&&nw)return wall.se;
+  if(!n&&!s&&!w&&!e&&se)return wall.nw;
+  if(!n&&!s&&!w&&!e&&sw)return wall.ne;
+  if(!n&&!s&&!w&&!e&&ne)return wall.sw;
+  if(!n&&!s&&!w&&!e&&nw)return wall.se;
   // Düz kenarlar, zeminin bulunduğu tarafın karşısındaki duvar yüzünü kullanır.
   if(s&&!n)return pick(wall.north);
   if(n&&!s)return pick(wall.south);
@@ -158,7 +158,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
    if(floor[y][x])continue;
    const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
-   if(n||s||w||e){wallCount++;if((!n&&!w&&isFloor(x+1,y+1))||(!n&&!e&&isFloor(x-1,y+1))||(!s&&!w&&isFloor(x+1,y-1))||(!s&&!e&&isFloor(x-1,y-1)))cornerCount++;}
+   if(n||s||w||e){wallCount++;if(!n&&!s&&!w&&!e&&(isFloor(x+1,y+1)||isFloor(x-1,y+1)||isFloor(x+1,y-1)||isFloor(x-1,y-1)))cornerCount++;}
   }
   return {floorCount,wallCount,cornerCount,connected:seen.size===floorCount};
  }
