@@ -3,70 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Taş Zindan Odası</title>
+<title>Taş Zindan Labirenti</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#393027 0%,#1d1915 72%);color:#ead9b9;font-family:Georgia,serif;display:grid;place-items:center;padding:20px}
-main{width:min(100%,1000px);display:flex;flex-direction:column;align-items:center;gap:14px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#393027 0%,#1d1915 72%);color:#ead9b9;font-family:Georgia,serif;display:grid;place-items:center;padding:18px}
+main{width:min(100%,1000px);display:flex;flex-direction:column;align-items:center;gap:13px}
 h1{font-size:clamp(22px,4vw,34px);font-weight:500;letter-spacing:3px;margin:0;text-shadow:0 3px 8px #000}
 p{font:13px system-ui,sans-serif;color:#bca98a;margin:0;text-align:center}
-.frame{width:100%;padding:12px;background:linear-gradient(145deg,#55432e,#241d16);border:2px solid #8a704b;box-shadow:0 18px 50px #000b;border-radius:5px}
+.frame{width:100%;padding:10px;background:linear-gradient(145deg,#55432e,#241d16);border:2px solid #8a704b;box-shadow:0 18px 50px #000b;border-radius:5px}
 #stage{width:100%;display:grid;place-items:center;background:#100e0c;overflow:hidden}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+button{border:1px solid #92754c;background:linear-gradient(#59452c,#35291d);color:#f7e8c9;border-radius:7px;padding:10px 18px;font-weight:650;font-size:14px;cursor:pointer}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
 </style>
 </head>
 <body>
 <main>
-<h1>TAŞ ZİNDAN ODASI</h1>
-<p>16×16 taş parçalarıyla oluşturulmuş kapalı oda</p>
-<div class="frame"><div id="stage"><canvas id="room" width="512" height="352"></canvas></div></div>
+<h1>TAŞ ZİNDAN LABİRENTİ</h1>
+<p>Her karo 16×16 piksel · Yeni labirent oluştur</p>
+<div class="frame"><div id="stage"><canvas id="room" width="496" height="336"></canvas></div></div>
+<button id="newMaze">Yeni labirent oluştur</button>
 </main>
 <script>
 (()=>{
- const TILE=16,COLS=32,ROWS=22;
+ const TILE=16,COLS=31,ROWS=21;
  const img=new Image();
  img.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
  const canvas=document.getElementById('room'),ctx=canvas.getContext('2d');
- const tile={
+ const floorTiles=[
+  {x:96,y:0},{x:112,y:0},{x:128,y:0},{x:144,y:0},
+  {x:96,y:16},{x:112,y:16},{x:128,y:16},{x:144,y:16},
+  {x:96,y:32},{x:112,y:32},{x:128,y:32},{x:144,y:32}
+ ];
+ const wall={
   top:[{x:16,y:0},{x:32,y:0},{x:48,y:0}],
   left:[{x:0,y:0},{x:0,y:16}],
   right:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
   bottom:[{x:16,y:64},{x:32,y:64},{x:64,y:64}],
-  floor:[
-   {x:96,y:0},{x:112,y:0},{x:128,y:0},{x:144,y:0},
-   {x:96,y:16},{x:112,y:16},{x:128,y:16},{x:144,y:16},
-   {x:96,y:32},{x:112,y:32},{x:128,y:32},{x:144,y:32}
-  ],
-  topLeft:{x:0,y:0},
-  topRight:{x:80,y:0},
-  bottomLeft:{x:0,y:64},
-  bottomRight:{x:80,y:64}
+  upperLeft:{x:0,y:0},
+  upperRight:{x:80,y:0},
+  lowerLeft:{x:0,y:64},
+  lowerRight:{x:80,y:64}
  };
  const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const map=Array.from({length:ROWS},()=>Array(COLS).fill(1));
+ const inside=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
+ const isFloor=(x,y)=>inside(x,y)&&map[y][x]===0;
+ function makeMaze(){
+  for(let y=0;y<ROWS;y++)map[y].fill(1);
+  const cellCols=15,cellRows=10,visited=Array.from({length:cellRows},()=>Array(cellCols).fill(false));
+  const stack=[[0,0]];visited[0][0]=true;map[1][1]=0;
+  while(stack.length){
+   const [cx,cy]=stack[stack.length-1];
+   const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);
+   let moved=false;
+   for(const [dx,dy] of dirs){
+    const nx=cx+dx,ny=cy+dy;
+    if(nx<0||ny<0||nx>=cellCols||ny>=cellRows||visited[ny][nx])continue;
+    visited[ny][nx]=true;
+    map[1+cy*2+dy][1+cx*2+dx]=0;
+    map[1+ny*2][1+nx*2]=0;
+    stack.push([nx,ny]);moved=true;break;
+   }
+   if(!moved)stack.pop();
+  }
+  // Giriş ve çıkış duvarın kenarında; köşe parçaları sabit kalır.
+  map[1][0]=0;
+  map[ROWS-2][COLS-1]=0;
+  draw();
+ }
  function stamp(t,x,y){
   ctx.drawImage(img,t.x,t.y,TILE,TILE,x*TILE,y*TILE,TILE,TILE);
  }
+ function drawWall(x,y){
+  const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
+  const candidates=[];
+  if(s)candidates.push(wall.top);
+  if(n)candidates.push(wall.bottom);
+  if(e)candidates.push(wall.left);
+  if(w)candidates.push(wall.right);
+  stamp(candidates.length?pick(candidates):pick(wall.top),x,y);
+ }
  function draw(){
   if(!img.complete||!img.naturalWidth)return;
-  // Önce odanın tamamını zemin döşemesiyle doldur.
-  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)stamp(pick(tile.floor),x,y);
-  // Üst duvar: iki köşe arasında kesintisiz taş duvar.
-  stamp(tile.topLeft,0,0);
-  for(let x=1;x<COLS-1;x++)stamp(pick(tile.top),x,0);
-  stamp(tile.topRight,COLS-1,0);
-  // Sol ve sağ duvarlar.
-  for(let y=1;y<ROWS-1;y++){
-   stamp(pick(tile.left),0,y);
-   stamp(pick(tile.right),COLS-1,y);
+  // Zemin katmanını önce rastgele zemin varyasyonlarıyla döşe.
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+   if(map[y][x]===0)stamp(pick(floorTiles),x,y);
   }
-  // Alt duvar ve alt köşeler.
-  stamp(tile.bottomLeft,0,ROWS-1);
-  for(let x=1;x<COLS-1;x++)stamp(pick(tile.bottom),x,ROWS-1);
-  stamp(tile.bottomRight,COLS-1,ROWS-1);
+  // Duvar hücrelerini çevresindeki geçit yönüne göre çiz.
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+   if(map[y][x]===1)drawWall(x,y);
+  }
+  // Dış çerçevenin dört köşesi her zaman sabit özel parçalar.
+  // Üst köşelerde zemin köşesi değil, sol/sağ kenar duvarı kullanılır.
+  stamp(wall.upperLeft,0,0);
+  stamp(wall.upperRight,COLS-1,0);
+  stamp(wall.lowerLeft,0,ROWS-1);
+  stamp(wall.lowerRight,COLS-1,ROWS-1);
  }
- img.onload=draw;
+ img.onload=makeMaze;
  img.onerror=()=>{document.querySelector('p').textContent='Tileset görseli yüklenemedi.'};
+ document.getElementById('newMaze').addEventListener('click',makeMaze);
 })();
 </script>
 </body>
