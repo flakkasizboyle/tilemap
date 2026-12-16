@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#211910">
+<title>Taş Zindan — Büyük Oda Haritası</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 8%,#493727 0,#241b14 48%,#100d0b 100%);color:#ead9b9;font-family:Georgia,serif;padding:20px}
+main{width:min(100%,1220px);margin:auto;display:flex;flex-direction:column;align-items:center;gap:13px}
+h1{margin:2px 0 0;text-align:center;font-size:clamp(24px,4vw,38px);font-weight:500;letter-spacing:5px;text-shadow:0 3px 9px #000}
+.subtitle{margin:0;color:#c2ad8b;font:13px/1.5 system-ui,sans-serif;text-align:center}
+.frame{width:100%;padding:10px;background:linear-gradient(145deg,#715638,#2a2017 55%,#5b452e);border:2px solid #9a7950;box-shadow:0 18px 50px #000c;border-radius:5px}
+#stage{width:100%;max-height:76vh;overflow:auto;background:#100d0b;border:1px solid #120e0b}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.controls{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+button{border:1px solid #9a7950;background:linear-gradient(#644c30,#352719);color:#f7e8c9;border-radius:6px;padding:10px 17px;font-weight:650;font-size:13px;cursor:pointer}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
+.legend{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;color:#d4c09d;font:12px system-ui,sans-serif}
+.legend span{border:1px solid #675137;background:#211a14;padding:6px 9px;border-radius:4px}
+.audit{width:100%;text-align:center;color:#b9a582;font:12px/1.5 system-ui,sans-serif}
+.audit strong{color:#d9c39e}
+details{width:100%;background:#211a14;border:1px solid #59452e;padding:10px 13px;color:#d8c5a2}
+summary{cursor:pointer;font:13px system-ui,sans-serif}
+.reference{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+.reference figure{margin:0;min-width:0}
+.reference img{display:block;width:min(100%,512px);height:auto;image-rendering:pixelated;border:1px solid #6b563a;background:#100d0b}
+.reference figcaption{font:12px system-ui,sans-serif;color:#bca98a;margin-top:7px;line-height:1.45}
+@media(max-width:600px){body{padding:10px}.frame{padding:5px}#stage{max-height:72vh}button{padding:9px 12px}}
+</style>
+</head>
+<body>
+<main>
+<h1>TAŞ ZİNDAN</h1>
+<p class="subtitle">Birbirine bağlı yedi oda · 16×16 piksel karo sistemi · Ana ve dekor atlasları ayrı işlendi</p>
+<div class="frame"><div id="stage"><canvas id="dungeon" width="1008" height="688" aria-label="Yedi odalı taş zindan haritası"></canvas></div></div>
+<div class="controls"><button id="refresh">Zindanı yeniden düzenle</button><button id="showSources">Kaynak tilesetleri göster</button></div>
+<div class="legend">
+<span>Giriş Salonu</span><span>Kütüphane</span><span>Sunak Odası</span><span>Büyük Salon</span><span>Cephanelik</span><span>Mahzen</span><span>Hazine Odası</span>
+</div>
+<p class="audit" id="audit"><strong>Karo kontrolü:</strong> Kaynak görseller yükleniyor…</p>
+<details id="sources">
+<summary>Orijinal tileset görselleri ve karo referansı</summary>
+<div class="reference">
+<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png" alt="Dungeon Tileset 160x160"><figcaption><b>Dungeon_Tileset.png — 160×160</b><br>10×10 karo atlası. Zeminler, üst/alt duvarlar, yan duvarlar ve dört köşe bu görselden 16×16 koordinatlarla alınır.</figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png" alt="tileset2 512x512"><figcaption><b>tileset2.png — 512×512</b><br>Oda dekorları ve küçük nesneler. Dekor parçaları 16×16 kaynak hücreler olarak kesilip odaların zeminlerine yerleştirilir.</figcaption></figure>
+</div>
+</details>
+</main>
+<script>
+(()=> {
+ 'use strict';
+ const T=16,COLS=63,ROWS=43;
+ const atlas=new Image(),atlas2=new Image();
+ atlas.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
+ atlas2.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png';
+ const canvas=document.getElementById('dungeon'),ctx=canvas.getContext('2d');
+ const audit=document.getElementById('audit');
+ const floorTiles=[
+  {x:96,y:0},{x:112,y:0},{x:128,y:0},{x:144,y:0},
+  {x:96,y:16},{x:112,y:16},{x:128,y:16},{x:144,y:16},
+  {x:96,y:32},{x:112,y:32},{x:128,y:32},{x:144,y:32}
+ ];
+ // Kenar ve köşe karoları birbirinden ayrı tutulur; köşe koordinatları düz kenar havuzlarına girmez.
+ const wall={
+  north:[{x:16,y:0},{x:32,y:0},{x:48,y:0}],
+  south:[{x:16,y:64},{x:32,y:64},{x:48,y:64},{x:64,y:64}],
+  west:[{x:0,y:16},{x:0,y:32},{x:0,y:48}],
+  east:[{x:80,y:16},{x:80,y:32},{x:80,y:48}],
+  nw:{x:0,y:0},ne:{x:80,y:0},sw:{x:0,y:64},se:{x:80,y:64}
+ };
+ const props=[
+  // Kaynak hücreleri tileset2.png içinden 16×16 olarak alınır.
+  {sx:64,sy:256,x:7,y:7},{sx:32,sy:400,x:11,y:9},
+  {sx:272,sy:256,x:29,y:5},{sx:288,sy:256,x:34,y:6},
+  {sx:240,sy:320,x:25,y:20},{sx:288,sy:256,x:35,y:23},
+  {sx:432,sy:288,x:49,y:8},{sx:448,sy:288,x:55,y:9},
+  {sx:240,sy:320,x:25,y:36},{sx:32,sy:400,x:33,y:37},
+  {sx:448,sy:288,x:50,y:34},{sx:432,sy:288,x:56,y:35},
+  {sx:64,sy:256,x:5,y:20},{sx:272,sy:256,x:9,y:21}
+ ];
+ let floor=[],seed=0x51a7;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const inside=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
+ const isFloor=(x,y)=>inside(x,y)&&floor[y][x]===1;
+ function carveRoom(x,y,w,h){
+  for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(inside(xx,yy))floor[yy][xx]=1;
+ }
+ function carveCorridor(x1,y1,x2,y2){
+  if(y1===y2){
+   const step=x2>=x1?1:-1;
+   for(let x=x1;;x+=step){for(let dy=-1;dy<=1;dy++)if(inside(x,y1+dy))floor[y1+dy][x]=1;if(x===x2)break;}
+  }else if(x1===x2){
+   const step=y2>=y1?1:-1;
+   for(let y=y1;;y+=step){for(let dx=-1;dx<=1;dx++)if(inside(x1+dx,y))floor[y][x1+dx]=1;if(y===y2)break;}
+  }
+ }
+ function buildLayout(){
+  floor=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  // Yedi ayrı oda; koridorlar üç karo genişliğinde ve odaların içine kontrollü bağlanır.
+  carveRoom(2,16,11,9);    // Giriş Salonu
+  carveRoom(3,3,13,10);    // Kütüphane
+  carveRoom(25,2,13,9);    // Sunak Odası
+  carveRoom(21,14,19,15);  // Büyük Salon
+  carveRoom(46,4,13,10);   // Cephanelik
+  carveRoom(23,32,15,9);   // Mahzen
+  carveRoom(47,29,12,10);  // Hazine Odası
+  // Kütüphane -> Büyük Salon
+  carveCorridor(15,8,19,8);carveCorridor(19,8,19,21);carveCorridor(19,21,21,21);
+  // Sunak -> Büyük Salon
+  carveCorridor(31,10,31,14);
+  // Cephanelik -> Büyük Salon
+  carveCorridor(46,9,42,9);carveCorridor(42,9,42,21);carveCorridor(42,21,39,21);
+  // Giriş -> Büyük Salon
+  carveCorridor(12,20,21,20);
+  // Büyük Salon -> Mahzen
+  carveCorridor(30,28,30,32);
+  // Mahzen -> Hazine
+  carveCorridor(37,34,47,34);
+ }
+ function stamp(tile,x,y){
+  ctx.drawImage(atlas,tile.x,tile.y,T,T,x*T,y*T,T,T);
+ }
+ function wallTile(n,s,w,e){
+  // Dört dış köşe: boş hücrenin hangi köşede olduğuna göre gerçek köşe sprite'ı seçilir.
+  if(s&&e&&!n&&!w)return wall.nw;
+  if(s&&w&&!n&&!e)return wall.ne;
+  if(n&&e&&!s&&!w)return wall.sw;
+  if(n&&w&&!s&&!e)return wall.se;
+  // Üç komşulu birleşimlerde eksik yönün karşı duvar kenarı kullanılır.
+  if(!s&&n&&e&&w)return pick(wall.north);
+  if(!n&&s&&e&&w)return pick(wall.south);
+  if(!e&&n&&s&&w)return pick(wall.west);
+  if(!w&&n&&s&&e)return pick(wall.east);
+  // Düz kenarlar: zeminin bulunduğu tarafın karşısındaki yüz.
+  if(s&&!n&&!w&&!e)return pick(wall.north);
+  if(n&&!s&&!w&&!e)return pick(wall.south);
+  if(e&&!n&&!s&&!w)return pick(wall.west);
+  if(w&&!n&&!s&&!e)return pick(wall.east);
+  // Nadir karşılıklı komşuluklar: haritanın dış konturunu kesmeden uygun kenar kullan.
+  if(s)return pick(wall.north);
+  if(n)return pick(wall.south);
+  if(e)return pick(wall.west);
+  if(w)return pick(wall.east);
+  return null;
+ }
+ function validateLayout(){
+  let floorCount=0,wallCount=0,cornerCount=0;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(floor[y][x])floorCount++;
+  // Bağlantı testi: tüm oda zeminleri tek bir yürünebilir alan içinde olmalı.
+  const start=floor.flatMap((r,y)=>r.map((v,x)=>v&&y===20&&x===5?[x,y]:null).filter(Boolean))[0]||[5,20];
+  const seen=new Set([start.join(',')]),q=[start];
+  for(let i=0;i<q.length;i++){
+   const [x,y]=q[i];
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=x+dx,ny=y+dy,k=nx+','+ny;
+    if(isFloor(nx,ny)&&!seen.has(k)){seen.add(k);q.push([nx,ny]);}
+   }
+  }
+  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
+   if(floor[y][x])continue;
+   const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
+   if(n||s||w||e){wallCount++;if((s&&e&&!n&&!w)||(s&&w&&!n&&!e)||(n&&e&&!s&&!w)||(n&&w&&!s&&!e))cornerCount++;}
+  }
+  return {floorCount,wallCount,cornerCount,connected:seen.size===floorCount};
+ }
+ function draw(){
+  if(!atlas.complete||!atlas.naturalWidth)return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Önce zemin: duvarların altına zemin dokusu taşırılmaz.
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(floor[y][x])stamp(pick(floorTiles),x,y);
+  // Dış sınır: her boş karo için dört komşu ayrı değerlendirilir.
+  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
+   if(floor[y][x])continue;
+   const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
+   if(!(n||s||w||e))continue;
+   const tile=wallTile(n,s,w,e);
+   if(tile)stamp(tile,x,y);
+  }
+  if(atlas2.complete&&atlas2.naturalWidth)drawProps();
+  const v=validateLayout();
+  audit.innerHTML='<strong>Karo kontrolü:</strong> '+(v.connected?'Tüm odalar bağlantılı':'Bağlantı kontrolü başarısız')+
+   ' · '+v.floorCount+' zemin karosu · '+v.wallCount+' duvar karosu · '+v.cornerCount+' köşe yerleşimi · '+(atlas2.complete&&atlas2.naturalWidth?'Dekorlar yüklendi':'Dekor atlası bekleniyor');
+ }
+ function drawProps(){
+  for(const p of props){
+   if(!isFloor(p.x,p.y))continue;
+   ctx.drawImage(atlas2,p.sx,p.sy,T,T,p.x*T,p.y*T,T,T);
+  }
+ }
+ function regenerate(){
+  seed=(seed+0x9e3779b9)>>>0;
+  buildLayout();draw();
+ }
+ atlas.onload=()=>{buildLayout();draw();};
+ atlas.onerror=()=>{audit.textContent='Ana tileset yüklenemedi. Kaynak görsel bağlantısını kontrol et.';};
+ atlas2.onload=draw;
+ atlas2.onerror=()=>{if(atlas.complete&&atlas.naturalWidth)draw();audit.textContent='Ana zindan çizildi; dekor atlası yüklenemedi.';};
+ document.getElementById('refresh').addEventListener('click',regenerate);
+ document.getElementById('showSources').addEventListener('click',()=>{
+  const d=document.getElementById('sources');d.open=!d.open;d.scrollIntoView({behavior:'smooth',block:'nearest'});
+ });
+})();
+</script>
+</body>
+</html>
