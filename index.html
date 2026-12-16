@@ -56,10 +56,12 @@ decor.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset
 let seed=0x73a51;
 const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const choose=a=>a[Math.floor(rand()*a.length)];
+// Zemin hücreleri: orijinal oda örneğinin içindeki 4x4 adet 16x16 karo.
 const floorTiles=[
- [96,0],[112,0],[128,0],[144,0],
- [96,16],[112,16],[128,16],[144,16],
- [96,32],[112,32],[128,32],[144,32]
+ [16,16],[32,16],[48,16],[64,16],
+ [16,32],[32,32],[48,32],[64,32],
+ [16,48],[32,48],[48,48],[64,48],
+ [16,64],[32,64],[48,64],[64,64]
 ];
 // Bu koordinatlar ORİJİNAL tileset.png üzerindeki 16x16 hücrelerdir.
 // Dört köşe, düz kenar listelerinden ayrı tutulur.
@@ -74,8 +76,8 @@ let floor=[],counts={nw:0,ne:0,sw:0,se:0};
 const inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 function room(x,y,w,h){for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(inside(xx,yy))floor[yy][xx]=1}
 function corridor(x1,y1,x2,y2){
- if(y1===y2){let d=Math.sign(x2-x1)||1;for(let x=x1;;x+=d){for(let dy=-1;dy<=1;dy++)if(inside(x,y1+dy))floor[y1+dy][x]=1;if(x===x2)break}}
- else {let d=Math.sign(y2-y1)||1;for(let y=y1;;y+=d){for(let dx=-1;dx<=1;dx++)if(inside(x1+dx,y))floor[y][x1+dx]=1;if(y===y2)break}}
+ if(y1===y2){let d=Math.sign(x2-x1)||1;for(let x=x1;;x+=d){for(let dy=0;dy<2;dy++)if(inside(x,y1+dy))floor[y1+dy][x]=1;if(x===x2)break}}
+ else {let d=Math.sign(y2-y1)||1;for(let y=y1;;y+=d){for(let dx=0;dx<2;dx++)if(inside(x1+dx,y))floor[y][x1+dx]=1;if(y===y2)break}}
 }
 function layout(){
  floor=Array.from({length:H},()=>Array(W).fill(0));
