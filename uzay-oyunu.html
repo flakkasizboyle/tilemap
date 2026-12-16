@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V8</title>
+<title>Uzay Oyunu - V9</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -22,7 +22,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V8</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V9</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
 <div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · İNİŞ PLATFORMUNA YUMUŞAKÇA KON</div>
 <button id="nextLevel" type="button">SONRAKİ SEVİYE →</button>
@@ -36,7 +36,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   let padX=560;
   const rocket={x:0,y:groundY-100,vx:0,vy:0,angle:0,angularVelocity:0};
   const nextLevelButton=document.getElementById("nextLevel");
-  const levelTitle=document.getElementById("levelTitle");
+  const levelTitle=document.querySelector(".hud strong");
   function setLevel(n){level=n;padX=n%2===1?560+n*180:-560-n*180;rocket.x=0;rocket.y=groundY-100;rocket.vx=0;rocket.vy=0;rocket.angle=0;rocket.angularVelocity=0;landed=false;nextLevelButton.style.display="none";levelTitle.textContent="UZAY GÖREVİ · SEVİYE "+level;cameraX=rocket.x-W/2;cameraY=rocket.y-H/2;}
   nextLevelButton.addEventListener("click",()=>setLevel(level+1));
   const stars=Array.from({length:180},(_,i)=>({x:((i*137.51)%2400)-1200,y:((i*79.73)%1600)-800,s:i%9===0?3:2,a:.35+(i%5)*.13}));
@@ -72,6 +72,13 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     ctx.restore();
   }
   function update(dt){
+    // Başarılı inişten sonra motor kullanılmadığı sürece aracı sabit tut.
+    if(landed&&!(keys.ArrowUp||keys.ArrowLeft||keys.ArrowRight)){
+      cameraX=rocket.x-W/2;
+      cameraY=rocket.y-H/2;
+      telemetry.innerHTML='YÜKSEKLİK: 0<br>DÜNYA X: '+Math.round(rocket.x)+'<br>AÇI: 0°<br>HIZ: 0.0<br>İNİŞ: BAŞARILI';
+      return;
+    }
     // Düşük yerçekimi zeminden yukarı doğru etki eder; motorlar buna karşı itiş sağlar.
     // Sürtünme ve yapay hız sınırı yoktur. Her motor egzozunun ters yönünde kuvvet uygular.
     const mass=1,inertia=720;
@@ -119,13 +126,14 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
           const pointVy=rocket.vy+rocket.angularVelocity*rx;
           if(pointVy>0){
             const normalDenom=invMass+rx*rx*invInertia;
-            const normalImpulse=-(1+0.025)*pointVy/normalDenom;
+            // Pozitif normal darbe aşağı yönlü hızı keser; ters işaret gemiyi fırlatır.
+            const normalImpulse=(1+0.015)*pointVy/normalDenom;
             rocket.vy-=normalImpulse*invMass;
             rocket.angularVelocity-=rx*normalImpulse*invInertia;
             const updatedPointVx=rocket.vx-rocket.angularVelocity*ry;
             const tangentDenom=invMass+ry*ry*invInertia;
             let tangentImpulse=-updatedPointVx/tangentDenom;
-            const friction=1.15;
+            const friction=0.85;
             tangentImpulse=Math.max(-friction*normalImpulse,Math.min(friction*normalImpulse,tangentImpulse));
             rocket.vx+=tangentImpulse*invMass;
             rocket.angularVelocity-=ry*tangentImpulse*invInertia;
