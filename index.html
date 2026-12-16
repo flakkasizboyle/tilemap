@@ -44,7 +44,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
 <details id="sources">
 <summary>Orijinal tileset görselleri ve karo referansı</summary>
 <div class="reference">
-<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png" alt="Dungeon Tileset 160x160"><figcaption><b>Dungeon_Tileset.png — 160×160</b><br>10×10 karo atlası. Zeminler, üst/alt duvarlar, yan duvarlar ve dört köşe bu görselden 16×16 koordinatlarla alınır.</figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset.png" alt="Dungeon Tileset 160x160"><figcaption><b>tileset.png — 160×160</b><br>10×10 karo atlası. Zeminler, üst/alt duvarlar, yan duvarlar ve dört köşe bu görselden 16×16 koordinatlarla alınır.</figcaption></figure>
 <figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png" alt="tileset2 512x512"><figcaption><b>tileset2.png — 512×512</b><br>Oda dekorları ve küçük nesneler. Dekor parçaları 16×16 kaynak hücreler olarak kesilip odaların zeminlerine yerleştirilir.</figcaption></figure>
 </div>
 </details>
@@ -54,7 +54,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
  'use strict';
  const T=16,COLS=63,ROWS=43;
  const atlas=new Image(),atlas2=new Image();
- atlas.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
+ atlas.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset.png';
  atlas2.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png';
  const canvas=document.getElementById('dungeon'),ctx=canvas.getContext('2d');
  const audit=document.getElementById('audit');
