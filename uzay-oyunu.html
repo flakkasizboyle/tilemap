@@ -3,114 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V1</title>
+<title>Uzay Oyunu - V2</title>
 <style>
-  *{box-sizing:border-box}
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
-  body{display:grid;place-items:center}
-  #game{position:relative;width:min(100vw,177.78vh);height:min(100vh,56.25vw);background:#090f25;overflow:hidden;border:2px solid #283b63;box-shadow:0 0 36px #0009}
-  canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-  .hud{position:absolute;inset:14px 16px auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:2px 2px #050814}
-  .version{color:#8faeff}
-  .help{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;color:#c3d4f4;background:#101a35cc;border:1px solid #344b78;padding:8px 12px;font-size:clamp(10px,1.4vw,14px)}
-  @media(max-width:560px){.help{white-space:normal;text-align:center;width:90%;bottom:8px}.hud{font-size:11px}}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
+body{display:grid;place-items:center}
+#game{position:relative;width:min(100vw,177.78vh);height:min(100vh,56.25vw);background:#090f25;overflow:hidden;border:2px solid #283b63;box-shadow:0 0 36px #0009}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;inset:14px 16px auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:2px 2px #050814}
+.version{color:#8faeff}
+.telemetry{position:absolute;top:43px;left:16px;color:#b8c9e8;font-size:clamp(9px,1.2vw,13px);line-height:1.6;text-shadow:2px 2px #050814;pointer-events:none}
+.help{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;color:#c3d4f4;background:#101a35dd;border:1px solid #344b78;padding:8px 12px;font-size:clamp(10px,1.35vw,14px);pointer-events:none}
+@media(max-width:560px){.help{white-space:normal;text-align:center;width:94%;bottom:7px}.hud{font-size:11px}.telemetry{top:38px}}
 </style>
 </head>
 <body>
 <div id="game">
-  <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla hareket ettir"></canvas>
-  <div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V1</span></div>
-  <div class="help">↑ YUKARI: MOTOR · ← SOLA · SAĞ → SAĞA</div>
+<canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V2</span></div>
+<div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
+<div class="help">↑ ANA MOTOR · ← SOL ROKET · SAĞ → SAĞ ROKET · Roketi dengede tut!</div>
 </div>
 <script>
 (() => {
-  const canvas = document.getElementById('screen');
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  const keys = Object.create(null);
-  const groundY = 455;
-  const rocket = { x: W/2, y: groundY-27, vx: 0, vy: 0, angle: 0, flame: 0 };
-  let last = 0;
-  const stars = Array.from({length:100}, (_,i) => ({
-    x:(i*137.51)%W, y:(i*79.73)%390, s:i%7===0?3:2, a:.35+(i%5)*.13
-  }));
-  addEventListener('keydown', e => {
-    if(['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
-    keys[e.key] = true;
-  });
-  addEventListener('keyup', e => keys[e.key] = false);
-  addEventListener('blur', () => { for(const k in keys) keys[k]=false; });
+  const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height,groundY=455,keys=Object.create(null);
+  const rocket={x:W/2,y:groundY-48,vx:0,vy:0,angle:0,angularVelocity:0};
+  const stars=Array.from({length:110},(_,i)=>({x:(i*137.51)%W,y:(i*79.73)%390,s:i%8===0?3:2,a:.35+(i%5)*.13}));
+  const telemetry=document.getElementById('telemetry');
+  let last=0;
+  addEventListener('keydown',e=>{if(['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;});
+  addEventListener('keyup',e=>keys[e.key]=false);
+  addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 
-  function drawRocket() {
-    ctx.save();
-    ctx.translate(rocket.x, rocket.y);
-    ctx.rotate(rocket.angle);
-    // A compact pixel-art rocket, drawn from crisp canvas polygons.
-    ctx.fillStyle='#d7e2f4';
-    ctx.fillRect(-9,-22,18,30);
-    ctx.fillStyle='#f4f7ff';
-    ctx.fillRect(-6,-29,12,10);
-    ctx.fillStyle='#e65b55';
-    ctx.fillRect(-9,-10,18,5);
-    ctx.fillStyle='#e65b55';
-    ctx.fillRect(-15,2,6,12); ctx.fillRect(9,2,6,12);
-    ctx.fillStyle='#79d7ed';
-    ctx.fillRect(-5,-20,10,9);
-    ctx.fillStyle='#54749f';
-    ctx.fillRect(-3,-18,3,3);
-    ctx.fillStyle='#e65b55';
-    ctx.fillRect(-5,8,10,7);
-    if(keys.ArrowUp) {
-      const flicker = Math.floor(performance.now()/65)%2;
-      ctx.fillStyle='#ffb347'; ctx.fillRect(-5,15,10, flicker?12:17);
-      ctx.fillStyle='#fff0a6'; ctx.fillRect(-2,15,4,flicker?8:12);
-    }
+  function engineFlame(x,y,power,side=false){
+    if(!power)return;
+    const flicker=Math.floor(performance.now()/55+(side?17:0))%3;
+    const len=(side?13:18)+flicker*4;
+    ctx.fillStyle='#ff8a32';ctx.fillRect(x-4,y,8,len);
+    ctx.fillStyle='#ffe28a';ctx.fillRect(x-2,y,4,len-5);
+    ctx.fillStyle='#fff7d1';ctx.fillRect(x-1,y,2,Math.max(3,len-10));
+  }
+  function drawRocket(){
+    ctx.save();ctx.translate(rocket.x,rocket.y);ctx.rotate(rocket.angle);
+    // Uzatılmış gövde ve sivri burun
+    ctx.fillStyle='#dce6f5';ctx.fillRect(-11,-34,22,65);
+    ctx.fillStyle='#f4f7ff';ctx.fillRect(-8,-43,16,12);
+    ctx.fillStyle='#e65b55';ctx.fillRect(-11,-13,22,6);
+    ctx.fillRect(-18,13,7,17);ctx.fillRect(11,13,7,17);
+    ctx.fillStyle='#79d7ed';ctx.fillRect(-6,-28,12,12);
+    ctx.fillStyle='#54749f';ctx.fillRect(-3,-25,3,4);
+    // Ana motor
+    ctx.fillStyle='#aab8ce';ctx.fillRect(-6,30,12,7);
+    // İki ayrı yardımcı roket
+    ctx.fillStyle='#e65b55';ctx.fillRect(-20,17,9,19);ctx.fillRect(11,17,9,19);
+    ctx.fillStyle='#f1f4fa';ctx.fillRect(-18,20,5,12);ctx.fillRect(13,20,5,12);
+    engineFlame(0,37,keys.ArrowUp,false);
+    engineFlame(-15,36,keys.ArrowLeft,true);
+    engineFlame(15,36,keys.ArrowRight,true);
     ctx.restore();
   }
-  function update(dt) {
-    const thrust = 520, gravity = 190;
-    if(keys.ArrowLeft) rocket.vx -= 380*dt;
-    if(keys.ArrowRight) rocket.vx += 380*dt;
-    if(keys.ArrowUp) rocket.vy -= thrust*dt;
-    rocket.vy += gravity*dt;
-    rocket.vx *= Math.pow(.985,dt*60);
-    rocket.vy *= Math.pow(.999,dt*60);
-    rocket.vx = Math.max(-260,Math.min(260,rocket.vx));
-    rocket.vy = Math.max(-360,Math.min(360,rocket.vy));
-    rocket.x += rocket.vx*dt;
-    rocket.y += rocket.vy*dt;
-    rocket.x = Math.max(24,Math.min(W-24,rocket.x));
-    if(rocket.y > groundY-27) {
-      rocket.y = groundY-27;
-      if(rocket.vy > 0) rocket.vy = 0;
+  function update(dt){
+    // Basit 2B rijit cisim fiziği: kütle, yerçekimi, itki, tork ve açısal sönüm.
+    const mass=1, inertia=720, gravity=185;
+    let forceY=gravity*mass, torque=0;
+    if(keys.ArrowUp)forceY-=650;
+    if(keys.ArrowLeft){forceY-=125;torque+=1050;}
+    if(keys.ArrowRight){forceY-=125;torque-=1050;}
+    rocket.vy+=(forceY/mass)*dt;
+    rocket.angularVelocity+=(torque/inertia)*dt;
+    rocket.vx*=Math.pow(.992,dt*60);
+    rocket.vy*=Math.pow(.999,dt*60);
+    rocket.angularVelocity*=Math.pow(.986,dt*60);
+    rocket.vx=Math.max(-230,Math.min(230,rocket.vx));
+    rocket.vy=Math.max(-390,Math.min(390,rocket.vy));
+    rocket.angularVelocity=Math.max(-2.2,Math.min(2.2,rocket.angularVelocity));
+    rocket.x+=rocket.vx*dt;
+    rocket.y+=rocket.vy*dt;
+    rocket.angle+=rocket.angularVelocity*dt;
+    rocket.angle=Math.max(-1.15,Math.min(1.15,rocket.angle));
+    rocket.x=Math.max(40,Math.min(W-40,rocket.x));
+    const bottom=rocket.y+39*Math.cos(rocket.angle)+11*Math.abs(Math.sin(rocket.angle));
+    if(bottom>groundY){
+      rocket.y-=bottom-groundY;
+      if(rocket.vy>0)rocket.vy=0;
+      rocket.angularVelocity*=.82;
+      if(Math.abs(rocket.angle)<.035)rocket.angle=0;
     }
-    rocket.y = Math.max(34,rocket.y);
-    rocket.angle = Math.max(-.28,Math.min(.28,rocket.vx/700));
+    rocket.y=Math.max(55,rocket.y);
+    const degrees=Math.round(rocket.angle*180/Math.PI);
+    const stable=Math.abs(degrees)<7&&Math.abs(rocket.angularVelocity)<.22;
+    telemetry.innerHTML='YÜKSEKLİK: '+Math.max(0,Math.round(groundY-(rocket.y+39)))+'<br>AÇI: '+degrees+'°<br>DENGE: '+(stable?'STABİL':'DÜZELT');
+    telemetry.style.color=stable?'#9fe5ad':'#ffd18b';
   }
-  function draw() {
+  function draw(){
     ctx.clearRect(0,0,W,H);
-    const sky = ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,'#080d22'); sky.addColorStop(1,'#18264a');
-    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
-    for(const st of stars) {
-      ctx.globalAlpha=st.a; ctx.fillStyle='#d9e8ff'; ctx.fillRect(st.x,st.y,st.s,st.s);
-    }
+    const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#080d22');sky.addColorStop(1,'#18264a');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    for(const st of stars){ctx.globalAlpha=st.a;ctx.fillStyle='#d9e8ff';ctx.fillRect(st.x,st.y,st.s,st.s);}
     ctx.globalAlpha=1;
-    // Distant horizon and simple flat landing ground.
-    ctx.fillStyle='#26365a'; ctx.fillRect(0,groundY-5,W,5);
-    ctx.fillStyle='#596b7a'; ctx.fillRect(0,groundY,W,H-groundY);
-    ctx.fillStyle='#8a9aa0'; ctx.fillRect(0,groundY,W,5);
-    ctx.fillStyle='#394a5a';
-    for(let x=0;x<W;x+=64) ctx.fillRect(x,groundY+22,34,4);
-    // Small landing pad.
-    ctx.fillStyle='#d5a84d'; ctx.fillRect(rocket.x-34,groundY-7,68,4);
+    ctx.fillStyle='#26365a';ctx.fillRect(0,groundY-5,W,5);
+    ctx.fillStyle='#596b7a';ctx.fillRect(0,groundY,W,H-groundY);
+    ctx.fillStyle='#8a9aa0';ctx.fillRect(0,groundY,W,5);
+    ctx.fillStyle='#394a5a';for(let x=0;x<W;x+=64)ctx.fillRect(x,groundY+22,34,4);
+    ctx.fillStyle='#d5a84d';ctx.fillRect(rocket.x-40,groundY-7,80,4);
     drawRocket();
   }
-  function frame(t) {
-    const dt = Math.min((t-last)/1000 || 0, .033); last=t;
-    update(dt); draw(); requestAnimationFrame(frame);
-  }
-  draw(); requestAnimationFrame(frame);
+  function frame(t){const dt=Math.min((t-last)/1000||0,.025);last=t;update(dt);draw();requestAnimationFrame(frame);}
+  draw();requestAnimationFrame(frame);
 })();
 </script>
 </body>
