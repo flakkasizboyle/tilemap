@@ -2,140 +2,67 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Taş Zindan Labirenti</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taş Zindan Odası</title>
 <style>
-:root{color-scheme:dark;--bg:#171512;--panel:#26211b;--gold:#d6ad62;--muted:#b8aa91}
+:root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#383027,#171512 68%);color:#f4ead8;font-family:system-ui,Segoe UI,sans-serif;display:flex;justify-content:center;padding:22px 12px}
-main{width:min(100%,760px);display:flex;flex-direction:column;align-items:center;gap:14px}
-h1{font-family:Georgia,serif;font-size:clamp(23px,5vw,34px);font-weight:600;letter-spacing:2px;margin:2px 0 0;color:#e5c58b;text-align:center;text-shadow:0 2px 8px #000}
-.sub{color:var(--muted);font-size:13px;text-align:center;margin-top:-8px}
-.panel{background:linear-gradient(145deg,#302920,#211d18);border:1px solid #665139;border-radius:12px;padding:12px;box-shadow:0 12px 35px #0008;width:100%;display:flex;justify-content:center}
-#stage{width:100%;display:flex;justify-content:center;overflow:hidden}
-canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-width:100%;height:auto;border:2px solid #806744;box-shadow:0 4px 20px #0009;background:#27221b;touch-action:none}
-.status{min-height:22px;color:#e6d3ae;font-size:14px;text-align:center}
-.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-button{border:1px solid #92754c;background:linear-gradient(#59452c,#35291d);color:#f7e8c9;border-radius:8px;padding:10px 17px;font-weight:650;font-size:14px;cursor:pointer}
-button:active{transform:translateY(1px);filter:brightness(1.2)}
-.controls{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:5px;justify-content:center;touch-action:none}
-.controls button{padding:0;font-size:20px;border-radius:8px}
-.controls .up{grid-column:2;grid-row:1}.controls .left{grid-column:1;grid-row:2}.controls .down{grid-column:2;grid-row:2}.controls .right{grid-column:3;grid-row:2}
-.hint{font-size:12px;color:#a99b83;text-align:center;line-height:1.5}
-#win{display:none;color:#f2d18d;font-family:Georgia,serif;font-size:21px;text-align:center}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#393027 0%,#1d1915 72%);color:#ead9b9;font-family:Georgia,serif;display:grid;place-items:center;padding:20px}
+main{width:min(100%,1000px);display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{font-size:clamp(22px,4vw,34px);font-weight:500;letter-spacing:3px;margin:0;text-shadow:0 3px 8px #000}
+p{font:13px system-ui,sans-serif;color:#bca98a;margin:0;text-align:center}
+.frame{width:100%;padding:12px;background:linear-gradient(145deg,#55432e,#241d16);border:2px solid #8a704b;box-shadow:0 18px 50px #000b;border-radius:5px}
+#stage{width:100%;display:grid;place-items:center;background:#100e0c;overflow:hidden}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
 </style>
 </head>
 <body>
 <main>
-<h1>TAŞ ZİNDAN LABİRENTİ</h1>
-<div class="sub">Eski taşların arasından çıkış yolunu bul.</div>
-<div class="panel"><div id="stage"><canvas id="game" width="368" height="272" aria-label="Labirent oyunu"></canvas></div></div>
-<div class="status" id="status">Çıkışa ulaşmak için yön tuşlarını kullan.</div>
-<div id="win">Zindandan kurtuldun!</div>
-<div class="actions"><button id="newMaze">Yeni labirent</button><button id="reset">Baştan başla</button></div>
-<div class="controls" aria-label="Dokunmatik yön tuşları">
-<button class="up" data-dir="0,-1">▲</button><button class="left" data-dir="-1,0">◀</button><button class="down" data-dir="0,1">▼</button><button class="right" data-dir="1,0">▶</button>
-</div>
-<div class="hint">Bilgisayar: WASD veya yön tuşları · Telefon: ekrandaki yön tuşları</div>
+<h1>TAŞ ZİNDAN ODASI</h1>
+<p>16×16 taş parçalarıyla oluşturulmuş kapalı oda</p>
+<div class="frame"><div id="stage"><canvas id="room" width="512" height="352"></canvas></div></div>
 </main>
 <script>
-(() => {
-const TILE=16, COLS=23, ROWS=17;
-const img=new Image();
-img.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
-const tiles={
- top:[{x:16,y:0},{x:32,y:0},{x:48,y:0}],
- right:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
- left:[{x:0,y:0},{x:0,y:16}],
- bottom:[{x:16,y:64},{x:32,y:64},{x:64,y:64}],
- floor:{x:32,y:32},
- cornerBL:{x:0,y:64}, cornerBR:{x:80,y:64},
- cornerTL:{x:16,y:16}, cornerTR:{x:64,y:16},
- floorLeft:{x:16,y:32}, floorBL:{x:16,y:48}, floorBR:{x:64,y:48},
- doorL:{x:96,y:48},doorR:{x:112,y:48}
-};
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const statusEl=document.getElementById('status'),winEl=document.getElementById('win');
-let map=[],player={x:1,y:1},start={x:1,y:1},exit={x:21,y:15},won=false;
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-function carveMaze(){
- map=Array.from({length:ROWS},()=>Array(COLS).fill(1));
- const cw=11,ch=8,seen=Array.from({length:ch},()=>Array(cw).fill(false));
- const stack=[[0,0]];seen[0][0]=true;map[1][1]=0;
- while(stack.length){
-  const [cx,cy]=stack[stack.length-1];
-  const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);
-  let moved=false;
-  for(const [dx,dy] of dirs){
-   const nx=cx+dx,ny=cy+dy;
-   if(nx<0||ny<0||nx>=cw||ny>=ch||seen[ny][nx])continue;
-   seen[ny][nx]=true;
-   map[1+cy*2+dy][1+cx*2+dx]=0;
-   map[1+ny*2][1+nx*2]=0;
-   stack.push([nx,ny]);moved=true;break;
+(()=>{
+ const TILE=16,COLS=32,ROWS=22;
+ const img=new Image();
+ img.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
+ const canvas=document.getElementById('room'),ctx=canvas.getContext('2d');
+ const tile={
+  top:[{x:16,y:0},{x:32,y:0},{x:48,y:0}],
+  left:[{x:0,y:0},{x:0,y:16}],
+  right:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
+  bottom:[{x:16,y:64},{x:32,y:64},{x:64,y:64}],
+  floor:{x:32,y:32},
+  topLeft:{x:16,y:16},
+  topRight:{x:64,y:16},
+  bottomLeft:{x:0,y:64},
+  bottomRight:{x:80,y:64}
+ };
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ function stamp(t,x,y){
+  ctx.drawImage(img,t.x,t.y,TILE,TILE,x*TILE,y*TILE,TILE,TILE);
+ }
+ function draw(){
+  if(!img.complete||!img.naturalWidth)return;
+  // Önce odanın tamamını zemin döşemesiyle doldur.
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)stamp(tile.floor,x,y);
+  // Üst duvar: iki köşe arasında kesintisiz taş duvar.
+  stamp(tile.topLeft,0,0);
+  for(let x=1;x<COLS-1;x++)stamp(pick(tile.top),x,0);
+  stamp(tile.topRight,COLS-1,0);
+  // Sol ve sağ duvarlar.
+  for(let y=1;y<ROWS-1;y++){
+   stamp(pick(tile.left),0,y);
+   stamp(pick(tile.right),COLS-1,y);
   }
-  if(!moved)stack.pop();
+  // Alt duvar ve alt köşeler.
+  stamp(tile.bottomLeft,0,ROWS-1);
+  for(let x=1;x<COLS-1;x++)stamp(pick(tile.bottom),x,ROWS-1);
+  stamp(tile.bottomRight,COLS-1,ROWS-1);
  }
- // Açık ve okunaklı bir giriş/çıkış
- map[start.y][start.x]=0;map[exit.y][exit.x]=0;
- player={...start};won=false;winEl.style.display='none';
- statusEl.textContent='Çıkışa ulaşmak için yön tuşlarını kullan.';
- draw();
-}
-function isFloor(x,y){return y>=0&&y<ROWS&&x>=0&&x<COLS&&map[y][x]===0}
-function blit(tile,x,y){ctx.drawImage(img,tile.x,tile.y,16,16,x*16,y*16,16,16)}
-function drawWall(x,y){
- const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
- let t;
- if(n&&w)t=tiles.cornerBR;
- else if(n&&e)t=tiles.cornerBL;
- else if(s&&w)t=tiles.cornerTR;
- else if(s&&e)t=tiles.cornerTL;
- else if(n)t=pick(tiles.bottom);
- else if(s)t=pick(tiles.top);
- else if(e)t=pick(tiles.left);
- else if(w)t=pick(tiles.right);
- else if(isFloor(x,y+1))t=pick(tiles.top);
- else t=pick(tiles.top);
- blit(t,x,y);
-}
-function draw(){
- if(!img.complete||!img.naturalWidth)return;
- ctx.clearRect(0,0,canvas.width,canvas.height);
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-  if(map[y][x]===0)blit(tiles.floor,x,y);else drawWall(x,y);
- }
- // Kapı parçaları çıkış işareti olarak aynı 16x16 ölçüde kullanılır.
- blit(tiles.doorL,0,1);blit(tiles.doorR,22,15);
- // Çıkış işareti
- const gx=exit.x*TILE+8,gy=exit.y*TILE+8;
- ctx.fillStyle='#f0c66d';ctx.beginPath();ctx.arc(gx,gy,5,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#fff0c4';ctx.lineWidth=1.5;ctx.stroke();
- // Oyuncu
- const px=player.x*TILE+8,py=player.y*TILE+8;
- ctx.fillStyle='#f2e2bd';ctx.beginPath();ctx.arc(px,py,5.3,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#a54c2d';ctx.beginPath();ctx.arc(px,py,2.4,0,Math.PI*2);ctx.fill();
-}
-function move(dx,dy){
- if(won)return;
- const nx=player.x+dx,ny=player.y+dy;
- if(!isFloor(nx,ny))return;
- player={x:nx,y:ny};
- if(nx===exit.x&&ny===exit.y){won=true;statusEl.textContent='Tebrikler! Çıkışı buldun.';winEl.style.display='block';}
- draw();
-}
-window.addEventListener('keydown',e=>{
- const k=e.key.toLowerCase(),d={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];
- if(d){e.preventDefault();move(d[0],d[1]);}
-});
-document.querySelectorAll('[data-dir]').forEach(b=>{
- const act=e=>{e.preventDefault();const d=b.dataset.dir.split(',').map(Number);move(d[0],d[1]);};
- b.addEventListener('pointerdown',act);
-});
-document.getElementById('newMaze').addEventListener('click',carveMaze);
-document.getElementById('reset').addEventListener('click',()=>{player={...start};won=false;winEl.style.display='none';statusEl.textContent='Çıkışa ulaşmak için yön tuşlarını kullan.';draw();});
-img.onload=()=>{carveMaze();};
-img.onerror=()=>{statusEl.textContent='Tileset yüklenemedi. GitHub görsel bağlantısını kontrol et.';};
+ img.onload=draw;
+ img.onerror=()=>{document.querySelector('p').textContent='Tileset görseli yüklenemedi.'};
 })();
 </script>
 </body>
