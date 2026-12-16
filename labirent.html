@@ -33,7 +33,11 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rend
   left:[{x:0,y:0},{x:0,y:16}],
   right:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
   bottom:[{x:16,y:64},{x:32,y:64},{x:64,y:64}],
-  floor:{x:32,y:32},
+  floor:[
+   {x:96,y:0},{x:112,y:0},{x:128,y:0},{x:144,y:0},
+   {x:96,y:16},{x:112,y:16},{x:128,y:16},{x:144,y:16},
+   {x:96,y:32},{x:112,y:32},{x:128,y:32},{x:144,y:32}
+  ],
   topLeft:{x:0,y:0},
   topRight:{x:80,y:0},
   bottomLeft:{x:0,y:64},
@@ -46,7 +50,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rend
  function draw(){
   if(!img.complete||!img.naturalWidth)return;
   // Önce odanın tamamını zemin döşemesiyle doldur.
-  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)stamp(tile.floor,x,y);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)stamp(pick(tile.floor),x,y);
   // Üst duvar: iki köşe arasında kesintisiz taş duvar.
   stamp(tile.topLeft,0,0);
   for(let x=1;x<COLS-1;x++)stamp(pick(tile.top),x,0);
