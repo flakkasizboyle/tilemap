@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V2</title>
+<title>Uzay Oyunu - V3</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -20,9 +20,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V2</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V3</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
-<div class="help">↑ ANA MOTOR · ← SOL ROKET · SAĞ → SAĞ ROKET · Roketi dengede tut!</div>
+<div class="help">↑ ANA MOTOR (ROKETİN YÖNÜNE GÖRE İLERLER) · ← SOLA İTİŞ · SAĞ → SAĞA İTİŞ</div>
 </div>
 <script>
 (() => {
@@ -66,23 +66,35 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   function update(dt){
     // Basit 2B rijit cisim fiziği: kütle, yerçekimi, itki, tork ve açısal sönüm.
     const mass=1, inertia=720, gravity=185;
-    let forceY=gravity*mass, torque=0;
-    if(keys.ArrowUp)forceY-=650;
-    if(keys.ArrowLeft){forceY-=125;torque+=1050;}
-    if(keys.ArrowRight){forceY-=125;torque-=1050;}
+    let forceX=0, forceY=gravity*mass, torque=0;
+
+    // Ana motor, roketin baktığı yöne doğru itiş üretir.
+    // Roket eğildiğinde itişin yatay bileşeni de oluşur.
+    if(keys.ArrowUp){
+      const mainThrust=650;
+      forceX+=Math.sin(rocket.angle)*mainThrust;
+      forceY-=Math.cos(rocket.angle)*mainThrust;
+    }
+
+    // Yan roketler yatay itiş üretirken roketi aynı yönde döndürür.
+    if(keys.ArrowLeft){forceX-=310;forceY-=55;torque+=1050;}
+    if(keys.ArrowRight){forceX+=310;forceY-=55;torque-=1050;}
+
+    rocket.vx+=(forceX/mass)*dt;
     rocket.vy+=(forceY/mass)*dt;
     rocket.angularVelocity+=(torque/inertia)*dt;
     rocket.vx*=Math.pow(.992,dt*60);
     rocket.vy*=Math.pow(.999,dt*60);
     rocket.angularVelocity*=Math.pow(.986,dt*60);
-    rocket.vx=Math.max(-230,Math.min(230,rocket.vx));
+    rocket.vx=Math.max(-360,Math.min(360,rocket.vx));
     rocket.vy=Math.max(-390,Math.min(390,rocket.vy));
     rocket.angularVelocity=Math.max(-2.2,Math.min(2.2,rocket.angularVelocity));
     rocket.x+=rocket.vx*dt;
     rocket.y+=rocket.vy*dt;
     rocket.angle+=rocket.angularVelocity*dt;
     rocket.angle=Math.max(-1.15,Math.min(1.15,rocket.angle));
-    rocket.x=Math.max(40,Math.min(W-40,rocket.x));
+    if(rocket.x<40){rocket.x=40;rocket.vx=Math.max(0,rocket.vx);}
+    if(rocket.x>W-40){rocket.x=W-40;rocket.vx=Math.min(0,rocket.vx);}
     const bottom=rocket.y+39*Math.cos(rocket.angle)+11*Math.abs(Math.sin(rocket.angle));
     if(bottom>groundY){
       rocket.y-=bottom-groundY;
@@ -93,7 +105,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     rocket.y=Math.max(55,rocket.y);
     const degrees=Math.round(rocket.angle*180/Math.PI);
     const stable=Math.abs(degrees)<7&&Math.abs(rocket.angularVelocity)<.22;
-    telemetry.innerHTML='YÜKSEKLİK: '+Math.max(0,Math.round(groundY-(rocket.y+39)))+'<br>AÇI: '+degrees+'°<br>DENGE: '+(stable?'STABİL':'DÜZELT');
+    telemetry.innerHTML='YÜKSEKLİK: '+Math.max(0,Math.round(groundY-(rocket.y+39)))+'<br>AÇI: '+degrees+'°<br>YATAY HIZ: '+Math.round(rocket.vx)+'<br>DENGE: '+(stable?'STABİL':'DÜZELT');
     telemetry.style.color=stable?'#9fe5ad':'#ffd18b';
   }
   function draw(){
