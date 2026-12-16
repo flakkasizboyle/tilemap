@@ -37,6 +37,7 @@ button:active{transform:translateY(1px);filter:brightness(1.2)}
   {x:96,y:32},{x:112,y:32},{x:128,y:32},{x:144,y:32}
  ];
  const wall={
+  // Her grup yalnızca kendi duvar yönünde kullanılır.
   top:[{x:16,y:0},{x:32,y:0},{x:48,y:0}],
   left:[{x:0,y:0},{x:0,y:16}],
   right:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
@@ -77,13 +78,23 @@ button:active{transform:translateY(1px);filter:brightness(1.2)}
   ctx.drawImage(img,t.x,t.y,TILE,TILE,x*TILE,y*TILE,TILE,TILE);
  }
  function drawWall(x,y){
-  const n=isFloor(x,y-1),s=isFloor(x,y+1),w=isFloor(x-1,y),e=isFloor(x+1,y);
-  const candidates=[];
-  if(s)candidates.push(wall.top);
-  if(n)candidates.push(wall.bottom);
-  if(e)candidates.push(wall.left);
-  if(w)candidates.push(wall.right);
-  stamp(candidates.length?pick(candidates):pick(wall.top),x,y);
+  // Duvarın hangi yüzünün koridora baktığını komşu zemin hücresinden belirle.
+  // Rastgele yön seçilmez; üst/sol/sağ/alt parçaları birbirinin yerine geçmez.
+  const openAbove=isFloor(x,y-1);
+  const openBelow=isFloor(x,y+1);
+  const openLeft=isFloor(x-1,y);
+  const openRight=isFloor(x+1,y);
+
+  // Öncelik, aynı duvar karesinin birden fazla koridora baktığı kavşaklarda
+  // karonun dışa bakan ana yüzünü sabit tutar.
+  let group;
+  if(openBelow) group=wall.top;          // Koridor duvarın altında: üst duvar
+  else if(openRight) group=wall.left;   // Koridor duvarın sağında: sol duvar
+  else if(openLeft) group=wall.right;   // Koridor duvarın solunda: sağ duvar
+  else if(openAbove) group=wall.bottom; // Koridor duvarın üstünde: alt duvar
+  else group=wall.top;                  // Kapalı duvar hücresi
+
+  stamp(pick(group),x,y);
  }
  function draw(){
   if(!img.complete||!img.naturalWidth)return;
