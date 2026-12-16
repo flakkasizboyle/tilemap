@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V4</title>
+<title>Uzay Oyunu - V5</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -20,17 +20,17 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V4</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V5</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
-<div class="help">↑ ANA MOTOR · ← SOLA İTİŞ / DÖNÜŞ · SAĞ → SAĞA İTİŞ / DÖNÜŞ · KAMERA GEMİYİ TAKİP EDER</div>
+<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · SADECE ROKET İTKİSİ · SINIRSIZ UZAY</div>
 </div>
 <script>
 (() => {
   const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
-  const W=canvas.width,H=canvas.height,groundY=455,keys=Object.create(null);
-  let cameraX=0;
-  const rocket={x:W/2,y:groundY-48,vx:0,vy:0,angle:0,angularVelocity:0};
-  const stars=Array.from({length:110},(_,i)=>({x:(i*137.51)%W,y:(i*79.73)%390,s:i%8===0?3:2,a:.35+(i%5)*.13}));
+  const W=canvas.width,H=canvas.height,keys=Object.create(null);
+  let cameraX=0,cameraY=0;
+  const rocket={x:0,y:0,vx:0,vy:0,angle:0,angularVelocity:0};
+  const stars=Array.from({length:180},(_,i)=>({x:((i*137.51)%2400)-1200,y:((i*79.73)%1600)-800,s:i%9===0?3:2,a:.35+(i%5)*.13}));
   const telemetry=document.getElementById('telemetry');
   let last=0;
   addEventListener('keydown',e=>{if(['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;});
@@ -46,17 +46,14 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     ctx.fillStyle='#fff7d1';ctx.fillRect(x-1,y,2,Math.max(3,len-10));
   }
   function drawRocket(){
-    ctx.save();ctx.translate(rocket.x-cameraX,rocket.y);ctx.rotate(rocket.angle);
-    // Uzatılmış gövde ve sivri burun
+    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rocket.angle);
     ctx.fillStyle='#dce6f5';ctx.fillRect(-11,-34,22,65);
     ctx.fillStyle='#f4f7ff';ctx.fillRect(-8,-43,16,12);
     ctx.fillStyle='#e65b55';ctx.fillRect(-11,-13,22,6);
     ctx.fillRect(-18,13,7,17);ctx.fillRect(11,13,7,17);
     ctx.fillStyle='#79d7ed';ctx.fillRect(-6,-28,12,12);
     ctx.fillStyle='#54749f';ctx.fillRect(-3,-25,3,4);
-    // Ana motor
     ctx.fillStyle='#aab8ce';ctx.fillRect(-6,30,12,7);
-    // İki ayrı yardımcı roket
     ctx.fillStyle='#e65b55';ctx.fillRect(-20,17,9,19);ctx.fillRect(11,17,9,19);
     ctx.fillStyle='#f1f4fa';ctx.fillRect(-18,20,5,12);ctx.fillRect(13,20,5,12);
     engineFlame(0,37,keys.ArrowUp,false);
@@ -65,73 +62,63 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     ctx.restore();
   }
   function update(dt){
-    // Basit 2B rijit cisim fiziği: kütle, yerçekimi, itki, tork ve açısal sönüm.
-    const mass=1, inertia=720, gravity=185;
-    let forceX=0, forceY=gravity*mass, torque=0;
-
-    // Ana motor, roketin baktığı yöne doğru itiş üretir.
-    // Roket eğildiğinde itişin yatay bileşeni de oluşur.
-    if(keys.ArrowUp){
-      const mainThrust=650;
-      forceX+=Math.sin(rocket.angle)*mainThrust;
-      forceY-=Math.cos(rocket.angle)*mainThrust;
+    // Uzayda pasif hareket yok: yerçekimi, sürtünme, hız sınırı ve çarpışma bulunmaz.
+    // Her motor yalnızca kendi egzozunun ters yönünde kuvvet uygular.
+    const mass=1,inertia=720;
+    let forceX=0,forceY=0,torque=0;
+    const c=Math.cos(rocket.angle),s=Math.sin(rocket.angle);
+    function applyEngine(localX,localY,localForceX,localForceY){
+      const fx=localForceX*c-localForceY*s;
+      const fy=localForceX*s+localForceY*c;
+      forceX+=fx;forceY+=fy;
+      torque+=localX*localForceY-localY*localForceX;
     }
-
-    // Yan roketler yatay itiş üretirken roketi aynı yönde döndürür.
-    if(keys.ArrowLeft){forceX-=310;forceY-=55;torque+=1050;}
-    if(keys.ArrowRight){forceX+=310;forceY-=55;torque-=1050;}
+    if(keys.ArrowUp)applyEngine(0,37,0,-650);
+    if(keys.ArrowLeft)applyEngine(-15,36,0,-310);
+    if(keys.ArrowRight)applyEngine(15,36,0,-310);
 
     rocket.vx+=(forceX/mass)*dt;
     rocket.vy+=(forceY/mass)*dt;
     rocket.angularVelocity+=(torque/inertia)*dt;
-    rocket.vx*=Math.pow(.992,dt*60);
-    rocket.vy*=Math.pow(.999,dt*60);
-    rocket.angularVelocity*=Math.pow(.986,dt*60);
-    rocket.vx=Math.max(-360,Math.min(360,rocket.vx));
-    rocket.vy=Math.max(-390,Math.min(390,rocket.vy));
-    rocket.angularVelocity=Math.max(-2.2,Math.min(2.2,rocket.angularVelocity));
     rocket.x+=rocket.vx*dt;
     rocket.y+=rocket.vy*dt;
     rocket.angle+=rocket.angularVelocity*dt;
-    rocket.angle=Math.max(-1.15,Math.min(1.15,rocket.angle));
-    if(rocket.x<40){rocket.x=40;rocket.vx=Math.max(0,rocket.vx);}
-    if(rocket.x>W-40){rocket.x=W-40;rocket.vx=Math.min(0,rocket.vx);}
-    const bottom=rocket.y+39*Math.cos(rocket.angle)+11*Math.abs(Math.sin(rocket.angle));
-    if(bottom>groundY){
-      rocket.y-=bottom-groundY;
-      if(rocket.vy>0)rocket.vy=0;
-      rocket.angularVelocity*=.82;
-      if(Math.abs(rocket.angle)<.035)rocket.angle=0;
-    }
-    rocket.y=Math.max(55,rocket.y);
+
+    // Kamera her yönde gemiyi takip eder; dünya sınırı veya görünür bir kutu yoktur.
+    cameraX=rocket.x-W/2;
+    cameraY=rocket.y-H/2;
     const degrees=Math.round(rocket.angle*180/Math.PI);
-    const stable=Math.abs(degrees)<7&&Math.abs(rocket.angularVelocity)<.22;
-    telemetry.innerHTML='YÜKSEKLİK: '+Math.max(0,Math.round(groundY-(rocket.y+39)))+'<br>DÜNYA X: '+Math.round(rocket.x)+'<br>AÇI: '+degrees+'°<br>YATAY HIZ: '+Math.round(rocket.vx)+'<br>DENGE: '+(stable?'STABİL':'DÜZELT');
-    telemetry.style.color=stable?'#9fe5ad':'#ffd18b';
+    const speed=Math.hypot(rocket.vx,rocket.vy);
+    telemetry.innerHTML='DÜNYA X: '+Math.round(rocket.x)+'<br>DÜNYA Y: '+Math.round(rocket.y)+'<br>AÇI: '+degrees+'°<br>HIZ: '+speed.toFixed(1)+'<br>DÖNÜŞ HIZI: '+rocket.angularVelocity.toFixed(2);
+    telemetry.style.color='#b8c9e8';
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
-    const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#080d22');sky.addColorStop(1,'#18264a');
+    const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#080d22');sky.addColorStop(1,'#111d3a');
     ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    // Yıldızlar hafif paralaksla akar; tekrar ederek sonsuz uzay hissi verir.
+
+    // Sonsuz uzay yıldızları: kamera hareket ettikçe dünya koordinatlarına göre kayarlar.
     for(const st of stars){
-      const sx=((st.x-cameraX*.18)%W+W)%W;
-      ctx.globalAlpha=st.a;ctx.fillStyle='#d9e8ff';ctx.fillRect(sx,st.y,st.s,st.s);
+      const wx=st.x+Math.floor(cameraX/2400)*2400;
+      const wy=st.y+Math.floor(cameraY/1600)*1600;
+      const sx=((wx-cameraX)%2400+2400)%2400;
+      const sy=((wy-cameraY)%1600+1600)%1600;
+      if(sx<W&&sy<H){ctx.globalAlpha=st.a;ctx.fillStyle='#d9e8ff';ctx.fillRect(sx,sy,st.s,st.s);}
     }
     ctx.globalAlpha=1;
-    // Zemin ekranın kenarlarında bitmez; kamera ilerledikçe referans çizgileri akar.
-    ctx.fillStyle='#26365a';ctx.fillRect(0,groundY-5,W,5);
-    ctx.fillStyle='#18263d';ctx.fillRect(0,groundY,W,H-groundY);
-    ctx.fillStyle='#8a9aa0';ctx.fillRect(0,groundY,W,3);
-    const firstMark=Math.floor(cameraX/80)*80;
-    for(let wx=firstMark;wx<cameraX+W+80;wx+=80){
-      const sx=wx-cameraX;
-      ctx.fillStyle='#394a5a';ctx.fillRect(sx,groundY+22,34,4);
-      ctx.fillStyle='#536783';ctx.fillRect(sx,groundY+3,1,H-groundY-3);
-      ctx.fillStyle='#8ca4c9';ctx.fillRect(sx,groundY-9,2,4);
+
+    // Sonsuz referans ızgarası; fiziksel zemin veya harita kenarı değildir.
+    const grid=160;
+    const firstX=Math.floor(cameraX/grid)*grid;
+    const firstY=Math.floor(cameraY/grid)*grid;
+    ctx.lineWidth=1;ctx.strokeStyle='#263653';ctx.globalAlpha=.55;
+    for(let wx=firstX;wx<=cameraX+W+grid;wx+=grid){
+      const sx=wx-cameraX;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();
     }
-    // Geminin altındaki küçük işaret yalnızca konum referansıdır.
-    ctx.fillStyle='#d5a84d';ctx.fillRect(W/2-40,groundY-7,80,4);
+    for(let wy=firstY;wy<=cameraY+H+grid;wy+=grid){
+      const sy=wy-cameraY;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
     drawRocket();
   }
   function frame(t){const dt=Math.min((t-last)/1000||0,.025);last=t;update(dt);draw();requestAnimationFrame(frame);}
