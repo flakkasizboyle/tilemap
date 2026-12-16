@@ -41,7 +41,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
 <summary>İncelenen iki görseli ve karo kaynaklarını göster</summary>
 <div class="reference">
 <figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png" alt="Dungeon Tileset 160x160"><figcaption><b>Dungeon_Tileset.png — 160×160</b><br>10×10 hücrelik ana atlas. Haritadaki zemin ve çevre duvarları bu görselden, 16×16 koordinatlarla alınır.</figcaption></figure>
-<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset_at.png" alt="Dungeon Tileset referans kompozisyonu"><figcaption><b>Dungeon_Tileset_at.png — 512×512</b><br>32×32 hücrelik, odaları ve dekorları önceden bir araya getiren kompozisyon/referans görseli. Tek başına bağımsız bir duvar-kenar atlası gibi kullanılmaz; oda düzeni ve görsel dil için referans alınır.</figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png" alt="Dungeon Tileset referans kompozisyonu"><figcaption><b>tileset2.png — 512×512</b><br>32×32 hücrelik, odaları ve dekorları önceden bir araya getiren kompozisyon/referans görseli. Tek başına bağımsız bir duvar-kenar atlası gibi kullanılmaz; oda düzeni ve görsel dil için referans alınır.</figcaption></figure>
 </div>
 </details>
 </main>
@@ -49,6 +49,8 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
 (()=>{
  const T=16,COLS=63,ROWS=43;
  const atlas=new Image();
+ const atlas2=new Image();
+ atlas2.src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png";
  atlas.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
  const canvas=document.getElementById('dungeon'),ctx=canvas.getContext('2d');
  const floorTiles=[
@@ -61,7 +63,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   west:[{x:0,y:0},{x:0,y:16}],
   east:[{x:80,y:0},{x:80,y:16},{x:80,y:32}],
   south:[{x:16,y:64},{x:32,y:64},{x:64,y:64}],
-  nw:{x:16,y:16},ne:{x:64,y:16},sw:{x:0,y:64},se:{x:80,y:64}
+  nw:{x:0,y:0},ne:{x:80,y:0},sw:{x:0,y:64},se:{x:80,y:64}
  };
  let floor,seed=1;
  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -140,6 +142,21 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
    else continue;
    stamp(tile,x,y);
   }
+ }
+ function drawSecondAtlasProps(){
+  if(!atlas2.complete||!atlas2.naturalWidth)return;
+  // İkinci 512×512 atlas 32×32 hücreden oluşur; aşağıdaki kaynak dikdörtgenlerin her biri tam 16×16 pikseldir.
+  // Oda illüstrasyonlarındaki küçük dekor/ganimet hücreleri, zindanın ayrı odalarına aktarılır.
+  const props=[
+   {sx:64,sy:256,x:8,y:19},
+   {sx:272,sy:256,x:30,y:7},
+   {sx:288,sy:256,x:33,y:24},
+   {sx:432,sy:288,x:52,y:9},
+   {sx:448,sy:288,x:53,y:31},
+   {sx:240,sy:320,x:29,y:25},
+   {sx:32,sy:400,x:8,y:7}
+  ];
+  for(const p of props)ctx.drawImage(atlas2,p.sx,p.sy,16,16,p.x*T,p.y*T,T,T);
  }
  function regenerate(){
   seed=(seed+0x9e3779b9)>>>0;
