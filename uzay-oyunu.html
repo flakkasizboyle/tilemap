@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uzay Oyunu - V6</title>
+<title>Uzay Oyunu - V7</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;color:#eaf3ff;font-family:ui-monospace,Consolas,monospace}
@@ -20,15 +20,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <body>
 <div id="game">
 <canvas id="screen" width="960" height="540" aria-label="Roketi ok tuşlarıyla dengede tut"></canvas>
-<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V6</span></div>
+<div class="hud"><strong>UZAY GÖREVİ</strong><span class="version">V7</span></div>
 <div class="telemetry" id="telemetry">YÜKSEKLİK: 0<br>AÇI: 0°<br>DENGE: STABİL</div>
-<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · DÜŞÜK YER ÇEKİMİ · SINIRSIZ DÜNYA</div>
+<div class="help">↑ ANA ROKET · ← SOL YAN ROKET · SAĞ → SAĞ YAN ROKET · 3 KAT YER ÇEKİMİ · KATI ZEMİN TEMASI · SINIRSIZ DÜNYA</div>
 </div>
 <script>
 (() => {
   const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
   const W=canvas.width,H=canvas.height,keys=Object.create(null);
-  const groundY=300,gravity=24;
+  const groundY=300,gravity=72;
   let cameraX=0,cameraY=0;
   const rocket={x:0,y:groundY-100,vx:0,vy:0,angle:0,angularVelocity:0};
   const stars=Array.from({length:180},(_,i)=>({x:((i*137.51)%2400)-1200,y:((i*79.73)%1600)-800,s:i%9===0?3:2,a:.35+(i%5)*.13}));
@@ -85,18 +85,53 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     rocket.y+=rocket.vy*dt;
     rocket.angle+=rocket.angularVelocity*dt;
 
-    // Sonsuz genişlikteki zeminle fiziksel temas. Dönmüş geminin dikey yarı yüksekliği hesaplanır.
-    const support=43*Math.abs(Math.cos(rocket.angle))+20*Math.abs(Math.sin(rocket.angle));
-    if(rocket.y+support>=groundY){
-      rocket.y=groundY-support;
-      if(rocket.vy>0)rocket.vy=0;
+    // Gemi, dört köşesi ve kenarları olan dönebilen katı bir kutu gibi zemine çarpar.
+    // Temas noktalarındaki normal ve sürtünme darbeleri hem kaymayı hem dönmeyi etkiler.
+    const halfW=20,halfH=43,invMass=1,invInertia=1/720;
+    const c2=Math.cos(rocket.angle),s2=Math.sin(rocket.angle);
+    const corners=[[-halfW,-halfH],[halfW,-halfH],[-halfW,halfH],[halfW,halfH]];
+    let touchingGround=false;
+    for(let iteration=0;iteration<4;iteration++){
+      for(const [lx,ly] of corners){
+        const rx=lx*c2-ly*s2;
+        const ry=lx*s2+ly*c2;
+        const penetration=rocket.y+ry-groundY;
+        if(penetration>0){
+          touchingGround=true;
+          // Konum düzeltmesi: kutunun zeminin içine gömülmesini önle.
+          rocket.y-=penetration*0.8;
+          const pointVx=rocket.vx-rocket.angularVelocity*ry;
+          const pointVy=rocket.vy+rocket.angularVelocity*rx;
+          const normalVelocity=-pointVy;
+          if(normalVelocity<0){
+            const normalArm=rx;
+            const normalDenom=invMass+normalArm*normalArm*invInertia;
+            const normalImpulse=-(1+0.04)*normalVelocity/normalDenom;
+            rocket.vy-=normalImpulse*invMass;
+            rocket.angularVelocity-=rx*normalImpulse*invInertia;
+
+            // Zeminin sürtünmesi yatay kaymayı azaltır; temas eden köşe/kenar dönmeyi de sınırlar.
+            const updatedPointVx=rocket.vx-rocket.angularVelocity*ry;
+            const tangentDenom=invMass+ry*ry*invInertia;
+            let tangentImpulse=-updatedPointVx/tangentDenom;
+            const friction=0.9;
+            tangentImpulse=Math.max(-friction*normalImpulse,Math.min(friction*normalImpulse,tangentImpulse));
+            rocket.vx+=tangentImpulse*invMass;
+            rocket.angularVelocity-=ry*tangentImpulse*invInertia;
+          }
+        }
+      }
     }
+    // Yalnızca temas anında çok küçük titreşimleri bastır; havadaki hareketi etkileme.
+    if(touchingGround&&Math.abs(rocket.vy)<0.8)rocket.vy=0;
+    if(touchingGround&&Math.abs(rocket.angularVelocity)<0.012)rocket.angularVelocity=0;
 
     // Kamera her yönde gemiyi takip eder; dünya sınırı veya görünür bir kutu yoktur.
     cameraX=rocket.x-W/2;
     cameraY=rocket.y-H/2;
     const degrees=Math.round(rocket.angle*180/Math.PI);
     const speed=Math.hypot(rocket.vx,rocket.vy);
+    const support=43*Math.abs(Math.cos(rocket.angle))+20*Math.abs(Math.sin(rocket.angle));
     const altitude=Math.max(0,groundY-(rocket.y+support));
     telemetry.innerHTML='YÜKSEKLİK: '+Math.round(altitude)+'<br>DÜNYA X: '+Math.round(rocket.x)+'<br>AÇI: '+degrees+'°<br>HIZ: '+speed.toFixed(1)+'<br>YER ÇEKİMİ: '+gravity.toFixed(0)+' px/s²';
     telemetry.style.color='#b8c9e8';
