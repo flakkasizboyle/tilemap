@@ -54,21 +54,29 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     ctx.fillStyle='#ffe28a';ctx.fillRect(x-2,y,4,len-5);
     ctx.fillStyle='#fff7d1';ctx.fillRect(x-1,y,2,Math.max(3,len-10));
   }
+  // GitHub deposundaki oyuncu gemisi görseli.
+  const shipImage = new Image();
+  shipImage.src = 'inisaraci.png';
+
   function drawRocket(){
-    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rocket.angle);
-    // Daha geniş, yatay iniş gövdeli uzay aracı.
-    ctx.fillStyle='#dce6f5';ctx.fillRect(-34,-19,68,40);
-    ctx.fillStyle='#f4f7ff';ctx.fillRect(-23,-29,46,12);
-    ctx.fillStyle='#e65b55';ctx.fillRect(-34,-7,68,6);
-    ctx.fillStyle='#79d7ed';ctx.fillRect(-12,-23,24,13);
-    ctx.fillStyle='#54749f';ctx.fillRect(-7,-20,7,5);
-    // Geniş iniş ayakları; iki uç da zemine temas edebilir.
-    ctx.fillStyle='#e65b55';ctx.fillRect(-39,8,9,17);ctx.fillRect(30,8,9,17);
-    ctx.fillStyle='#f1f4fa';ctx.fillRect(-42,21,16,4);ctx.fillRect(26,21,16,4);
-    ctx.fillStyle='#aab8ce';ctx.fillRect(-8,19,16,7);
-    engineFlame(0,26,keys.ArrowUp,false);
-    engineFlame(-34,23,keys.ArrowLeft,true);
-    engineFlame(34,23,keys.ArrowRight,true);
+    ctx.save();
+    ctx.translate(W/2,H/2);
+    ctx.rotate(rocket.angle);
+
+    // Görsel, mevcut gemi çarpışma alanına sığacak şekilde oranı korunarak çizilir.
+    if(shipImage.complete && shipImage.naturalWidth > 0){
+      const maxW=84, maxH=50;
+      const scale=Math.min(maxW/shipImage.naturalWidth,maxH/shipImage.naturalHeight);
+      const drawW=shipImage.naturalWidth*scale;
+      const drawH=shipImage.naturalHeight*scale;
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(shipImage,-drawW/2,-drawH/2,drawW,drawH);
+    }
+
+    // Motor alevleri gemi görselinin arkasında görünür.
+    engineFlame(0,24,keys.ArrowUp,false);
+    engineFlame(-34,20,keys.ArrowLeft,true);
+    engineFlame(34,20,keys.ArrowRight,true);
     ctx.restore();
   }
   function update(dt){
