@@ -40,7 +40,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
 <details>
 <summary>İncelenen iki görseli ve karo kaynaklarını göster</summary>
 <div class="reference">
-<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png" alt="Dungeon Tileset 160x160"><figcaption><b>Dungeon_Tileset.png — 160×160</b><br>10×10 hücrelik ana atlas. Haritadaki zemin ve çevre duvarları bu görselden, 16×16 koordinatlarla alınır.</figcaption></figure>
+<figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset.png" alt="Dungeon Tileset 160x160"><figcaption><b>tileset.png — 160×160</b><br>10×10 hücrelik ana atlas. Haritadaki zemin ve çevre duvarları bu görselden, 16×16 koordinatlarla alınır.</figcaption></figure>
 <figure><img src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png" alt="Dungeon Tileset referans kompozisyonu"><figcaption><b>tileset2.png — 512×512</b><br>32×32 hücrelik, odaları ve dekorları önceden bir araya getiren kompozisyon/referans görseli. Tek başına bağımsız bir duvar-kenar atlası gibi kullanılmaz; oda düzeni ve görsel dil için referans alınır.</figcaption></figure>
 </div>
 </details>
@@ -51,7 +51,7 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
  const atlas=new Image();
  const atlas2=new Image();
  atlas2.src="https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset2.png";
- atlas.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/Dungeon_Tileset.png';
+ atlas.src='https://raw.githubusercontent.com/flakkasizboyle/tilemap/main/tileset.png';
  const canvas=document.getElementById('dungeon'),ctx=canvas.getContext('2d');
  const floorTiles=[
   {x:96,y:0},{x:112,y:0},{x:128,y:0},{x:144,y:0},
@@ -164,7 +164,8 @@ summary{cursor:pointer;font:13px system-ui,sans-serif}
   buildLayout();
   draw();
  }
- atlas.onload=regenerate;\n atlas2.onload=draw;
+ atlas.onload=regenerate;
+ atlas2.onload=draw;
  atlas.onerror=()=>document.querySelector('.subtitle').textContent='Tileset görseli yüklenemedi.';
  document.getElementById('refresh').addEventListener('click',regenerate);
 })();
